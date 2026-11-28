@@ -1,6 +1,6 @@
 # Architecture de DashEsp32
 
-Version 0.1, 28 novembre 2026. Les points marqués **[à valider]** sont des propositions à confirmer.
+Version 0.2, 28 novembre 2026. Les points marqués **[à valider]** sont des propositions à confirmer.
 
 ## 1. Vue d'ensemble
 
@@ -39,10 +39,12 @@ Principe : **tout ce qui a une adresse IP parle MQTT au hub**. Les Arduino, qui 
 
 | Rôle | Carte | Liaison | Remarques |
 |---|---|---|---|
-| Passerelle Wi-Fi | ESP32 (DevKit, ESP32-S3) | Wi-Fi + RS485 maître | Cas de base |
-| Passerelle Ethernet | ESP32 avec PHY intégré (WT32-ETH01, Olimex ESP32-POE) ou ESP32 + W5500 | Ethernet + RS485 maître | Plus fiable pour le tableau électrique |
-| Module autonome | ESP32 | Wi-Fi seul | Prise, capteur isolé, sans bus |
+| Passerelle + panneau tactile | **JC3248W535** (ESP32-S3, écran tactile 3,5", 16 Mo flash, 8 Mo PSRAM) | Wi-Fi + RS485 maître | Panneau mural qui pilote aussi le bus. L'écran viendra plus tard |
+| Module autonome Wi-Fi | **ESP-12F, ESP8266MOD** (ESP8266) | Wi-Fi seul | Relais, capteurs, prises. Pas de passerelle RS485 : peu de RAM, un seul vrai port série |
+| Passerelle Ethernet (plus tard) | ESP32 avec PHY intégré (WT32-ETH01, Olimex ESP32-POE) ou ESP32 + W5500 | Ethernet + RS485 maître | Plus fiable pour le tableau électrique |
 | Nœud bus | Arduino Nano, Pro Mini | RS485 esclave | Relais, entrées, capteurs, variateurs |
+
+Cartes disponibles au 28/11/2026 : ESP-12F, ESP8266MOD, JC3248W535. Le firmware `firmware/dash-node` compile pour l'ESP8266 et l'ESP32-S3.
 
 Remarque : un Arduino Nano peut aussi recevoir un module Ethernet (W5500), mais on le garde en nœud RS485 pour rester simple **[à valider]**.
 
@@ -93,9 +95,9 @@ Arborescence des topics, avec `site` = la maison et `device` = l'identifiant de 
 ## 5. Mise en service d'une carte
 
 1. **Premier flash par USB** depuis l'application : navigateur Chrome/Edge via Web Serial (esptool-js, ESP Web Tools), ou via `esptool` dans l'application de bureau.
-2. **Configuration du Wi-Fi** : protocole *Improv Wi-Fi* sur le port série juste après le flash, ou, si la carte est déjà installée, portail captif (point d'accès `DashEsp32-XXXX` au premier démarrage). Les cartes Ethernet sautent cette étape.
+2. **Configuration du Wi-Fi** : portail captif (implémenté dans le firmware), puis plus tard le protocole *Improv Wi-Fi* sur le port série juste après le flash. Portail captif (point d'accès `DashEsp32-XXXX` au premier démarrage). Les cartes Ethernet sautent cette étape.
 3. **Découverte** : la carte s'annonce en mDNS (`_dashesp32._tcp`) et se connecte au broker du hub. Elle apparaît dans l'application.
-4. **Mises à jour suivantes** par OTA : le hub publie l'URL du firmware sur `.../ota`, la carte le télécharge en HTTP, vérifie le SHA-256 et redémarre (partitions A/B, retour arrière automatique en cas d'échec).
+4. **Mises à jour suivantes** par OTA : le hub publie l'URL du firmware sur `.../ota`, la carte le télécharge en HTTP, vérifie l'image (MD5 si fourni) et redémarre sur la nouvelle partition. La vérification SHA-256 et la signature viendront ensuite.
 
 Pour les Arduino : flash par USB avec `avrdude` depuis l'application de bureau dans un premier temps. Le flash à travers la passerelle et le bus RS485 (bootloader dédié) est prévu à l'étape 4.
 
@@ -121,14 +123,14 @@ Premier catalogue proposé **[à valider]** : passerelle RS485, 4 relais, entré
 
 ## 7. Application
 
-Un seul code pour toutes les cibles **[à valider]** :
+Un seul code pour toutes les cibles, en **TypeScript** (choix validé le 28/11/2026) :
 
 - **Hub** : service Node.js / TypeScript (API REST + WebSocket, client MQTT, base SQLite, découverte mDNS, flash). Tourne sur un PC Windows/Linux ou un Raspberry Pi.
 - **Interface** : application web (PWA) servie par le hub.
 - **Bureau Windows/Linux** : la même interface empaquetée avec Tauri, avec le hub intégré et l'accès USB pour flasher.
 - **Mobile** : la PWA, puis Capacitor si on veut publier sur les stores. Le flash USB n'est pas disponible sur mobile, seulement la configuration et le pilotage.
 
-Alternative possible : Flutter pour l'interface. Le choix TypeScript permet de partager le code entre hub et interface et d'utiliser directement esptool-js.
+Flutter a été écarté : sa version web est moins aboutie et il n'a pas d'équivalent direct à esptool-js pour le flash depuis le navigateur.
 
 ## 8. Local et cloud
 
@@ -144,12 +146,11 @@ Alternative possible : Flutter pour l'interface. Le choix TypeScript permet de p
 
 ## 10. Questions ouvertes
 
-1. TypeScript (Tauri + PWA) ou Flutter pour l'application ?
-2. Quels modules en premier dans le catalogue ?
-3. Quelles cartes ESP32 exactes avez-vous (DevKit, WT32-ETH01, S3…) ?
-4. Le hub tourne-t-il sur un PC ou sur un Raspberry Pi ?
-5. Quel hébergement pour le cloud (VPS, service MQTT géré) ?
+1. Quels modules en premier dans le catalogue ?
+2. Le hub tourne-t-il sur un PC ou sur un Raspberry Pi ?
+3. Quel hébergement pour le cloud (VPS, service MQTT géré) ?
+4. Quelles broches du JC3248W535 sont libres pour le transceiver RS485 (à vérifier sur le schéma de la carte) ?
 
 ## 11. Étape suivante
 
-Étape 2 : firmware de la passerelle ESP32 sous PlatformIO, avec configuration Wi-Fi (Improv + portail captif), connexion MQTT, OTA et maître Modbus RTU.
+Étape 2 (en cours) : firmware `firmware/dash-node`, voir son README. Puis étape 3 : hub et application en TypeScript.

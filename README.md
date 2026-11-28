@@ -17,7 +17,7 @@ Application pour configurer et gérer des modules domotiques à base d'ESP32 et 
 ## Feuille de route
 
 1. Architecture et protocole (ce document) ✅
-2. Firmware de base de la passerelle ESP32
+2. Firmware de base des modules ([firmware/dash-node](firmware/dash-node)) 🚧
 3. Application (hub local + interface web, mobile et bureau)
 4. Cloud, accès à distance et extension du réseau
 
