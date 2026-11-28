@@ -2,7 +2,7 @@ name: Build
 
 # 1. Compile le firmware pour chaque carte.
 # 2. Intègre les firmwares à l'application et produit les installateurs Windows et Linux.
-# 3. Sur une release publiée (tag v*), y ajoute les installateurs.
+# 3. Publie les installateurs dans la release de la version courante (app/package.json).
 
 on:
   push:
@@ -109,12 +109,16 @@ jobs:
             app/dist/*.AppImage
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Chaque push sur main publie (ou met à jour) la release de la version de app/package.json
+    if: github.event_name == 'push' || github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     needs: app
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: echo "tag=v$(node -p "require('./app/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           pattern: DashEsp32-*
@@ -122,4 +126,9 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.version.outputs.tag }}
+          name: DashEsp32 ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body_path: .github/release-notes.md
           files: dist/*
