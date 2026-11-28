@@ -40,11 +40,17 @@ jobs:
           mkdir -p out
           cp $B/firmware.bin out/dash-node-${{ matrix.env }}.bin
           if [ "${{ matrix.env }}" != "esp8266" ]; then
-            # Image complète (bootloader + partitions + application) pour le flash USB à l'adresse 0
-            BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
+            # Image complète pour le flash USB à l'adresse 0, avec les mêmes images que
+            # « pio run -t upload » (bootloader, partitions, boot_app0) + l'application.
+            # En-tête en DIO comme l'IDE Arduino : le bootloader passe ensuite en QIO.
+            # (Un en-tête QIO fait boucler la ROM de l'ESP32-S3 : « ets_loader.c 78 ».)
+            pio project metadata -d firmware/dash-node -e ${{ matrix.env }} --json-output > meta.json
+            IMAGES=$(python -c "import json;m=json.load(open('meta.json'))['${{ matrix.env }}'];print(' '.join(f\"{i['offset']} {i['path']}\" for i in m['extra']['flash_images']))")
+            echo "Images : $IMAGES 0x10000 firmware.bin"
             python -m esptool --chip esp32s3 merge_bin -o out/dash-node-${{ matrix.env }}-merged.bin \
-              --flash_mode qio --flash_size 16MB \
-              0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $BOOT_APP0 0x10000 $B/firmware.bin
+              --flash_mode dio --flash_freq 80m --flash_size 16MB \
+              $IMAGES 0x10000 $B/firmware.bin
+            python -c "d=open('out/dash-node-${{ matrix.env }}-merged.bin','rb').read(4);print('En-tête : magic=%02x mode=%d taille/fréq=%02x'%(d[0],d[2],d[3]));assert d[0]==0xe9 and d[2]==2"
           fi
           ls -la out
       - uses: actions/upload-artifact@v4
