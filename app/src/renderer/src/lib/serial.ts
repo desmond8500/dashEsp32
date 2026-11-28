@@ -1,0 +1,126 @@
+// Liaison USB avec les cartes : flash (esptool-js) et commandes JSON du firmware.
+import { ESPLoader, Transport } from 'esptool-js'
+
+export type Log = (line: string) => void
+
+// Ouvre la fenêtre de choix de port (gérée par PortPicker).
+export async function pickPort(): Promise<SerialPort> {
+  return navigator.serial.requestPort()
+}
+
+export async function flash(
+  port: SerialPort,
+  image: Uint8Array,
+  log: Log,
+  onProgress: (pct: number) => void
+): Promise<string> {
+  const transport = new Transport(port, false)
+  const loader = new ESPLoader({
+    transport,
+    baudrate: 460800,
+    terminal: { clean: () => {}, writeLine: log, write: log }
+  })
+  try {
+    const chip = await loader.main()
+    log(`Puce détectée : ${chip}`)
+    await loader.writeFlash({
+      fileArray: [{ data: image, address: 0 }],
+      flashMode: 'keep',
+      flashFreq: 'keep',
+      flashSize: 'keep',
+      eraseAll: false,
+      compress: true,
+      reportProgress: (_i, written, total) => onProgress(Math.round((written / total) * 100))
+    })
+    log('Écriture terminée, redémarrage de la carte')
+    await loader.after('hard_reset')
+    return chip
+  } finally {
+    await transport.disconnect().catch(() => {})
+  }
+}
+
+// Session série texte : lecture ligne par ligne + envoi.
+export class SerialSession {
+  private reader?: ReadableStreamDefaultReader<Uint8Array>
+  private buffer = ''
+  private closed = false
+  private listeners = new Set<(line: string) => void>()
+
+  constructor(readonly port: SerialPort) {}
+
+  async open(baudRate = 115200): Promise<void> {
+    if (!this.port.readable) await this.port.open({ baudRate })
+    this.closed = false
+    void this.readLoop()
+  }
+
+  onLine(cb: (line: string) => void): () => void {
+    this.listeners.add(cb)
+    return () => this.listeners.delete(cb)
+  }
+
+  private async readLoop(): Promise<void> {
+    const decoder = new TextDecoder()
+    while (!this.closed && this.port.readable) {
+      this.reader = this.port.readable.getReader()
+      try {
+        for (;;) {
+          const { value, done } = await this.reader.read()
+          if (done) break
+          this.buffer += decoder.decode(value, { stream: true })
+          let i: number
+          while ((i = this.buffer.search(/\r?\n/)) >= 0) {
+            const line = this.buffer.slice(0, i)
+            this.buffer = this.buffer.slice(i + (this.buffer[i] === '\r' ? 2 : 1))
+            this.listeners.forEach((l) => l(line))
+          }
+        }
+      } catch {
+        // erreur de lecture (carte débranchée, reset) : on réessaie si la session est ouverte
+      } finally {
+        this.reader.releaseLock()
+      }
+    }
+  }
+
+  async write(text: string): Promise<void> {
+    const writer = this.port.writable!.getWriter()
+    try {
+      await writer.write(new TextEncoder().encode(text))
+    } finally {
+      writer.releaseLock()
+    }
+  }
+
+  async close(): Promise<void> {
+    this.closed = true
+    await this.reader?.cancel().catch(() => {})
+    await this.port.close().catch(() => {})
+  }
+
+  // Envoie une commande JSON au firmware et attend sa réponse "DASH {...}".
+  async command(cmd: Record<string, unknown>, timeoutMs = 12000): Promise<Record<string, unknown>> {
+    const line = JSON.stringify(cmd) + '\n'
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { stop(); clearInterval(retry); reject(new Error('La carte ne répond pas')) }, timeoutMs)
+      const stop = this.onLine((l) => {
+        const i = l.indexOf('DASH {')
+        if (i < 0) return
+        try {
+          const reply = JSON.parse(l.slice(i + 5))
+          if (reply.cmd !== cmd.cmd) return
+          clearTimeout(timer)
+          clearInterval(retry)
+          stop()
+          resolve(reply)
+        } catch {
+          // ligne incomplète
+        }
+      })
+      // La carte peut être encore en train de démarrer : on renvoie régulièrement.
+      const retry = setInterval(() => void this.write(line).catch(() => {}), 1500)
+      void this.write(line).catch(() => {})
+    })
+  }
+}

@@ -1,0 +1,28 @@
+appId: com.dashesp32.app
+productName: DashEsp32
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources/firmware
+    to: firmware
+asarUnpack: []
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: DashEsp32-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+  category: Utility
+  artifactName: DashEsp32-${version}.${ext}
+publish: null

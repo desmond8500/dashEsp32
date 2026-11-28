@@ -1,0 +1,87 @@
+// Types partagés entre le processus principal et l'interface.
+
+export interface Board {
+  id: string
+  name: string
+  chip: string
+  rs485: boolean
+}
+
+export interface ProgramBuild {
+  flash: string // image complète pour le flash USB (adresse 0)
+  ota: string // image d'application pour la mise à jour à distance
+}
+
+export interface Program {
+  id: string
+  name: string
+  description: string
+  version: string
+  builds: Record<string, ProgramBuild>
+}
+
+export interface Catalog {
+  boards: Board[]
+  programs: Program[]
+}
+
+export interface DeviceInfo {
+  id: string
+  name: string
+  board: string
+  fw: string
+  ip: string
+  mac: string
+  rssi: number
+  link: string
+  rs485: boolean
+  outputs: number
+  inputs: number
+  nodes: number[]
+  uptime: number
+}
+
+export interface DeviceState {
+  outputs: boolean[]
+  inputs: boolean[]
+  rssi: number
+}
+
+export interface NodeState {
+  addr: number
+  online: boolean
+  type?: number
+  fw?: number
+  status?: number
+  coils?: boolean[]
+  inputs?: boolean[]
+  iregs?: number[]
+}
+
+export interface Device {
+  id: string
+  site: string
+  online: boolean
+  info?: DeviceInfo
+  state?: DeviceState
+  nodes: Record<number, NodeState>
+  ota?: { status: string; error?: string }
+  lastSeen: number
+}
+
+export interface HubInfo {
+  ips: string[]
+  mqttPort: number
+  otaPort: number
+  brokerError?: string
+  catalog: Catalog
+  missingFiles: string[]
+}
+
+export interface SerialPortChoice {
+  portId: string
+  portName: string
+  displayName?: string
+  vendorId?: string
+  productId?: string
+}

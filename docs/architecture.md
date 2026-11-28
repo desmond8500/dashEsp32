@@ -1,6 +1,6 @@
 # Architecture de DashEsp32
 
-Version 0.2, 28 novembre 2026. Les points marqués **[à valider]** sont des propositions à confirmer.
+Version 0.3, 28 novembre 2026. Les points marqués **[à valider]** sont des propositions à confirmer.
 
 ## 1. Vue d'ensemble
 
@@ -123,14 +123,16 @@ Premier catalogue proposé **[à valider]** : passerelle RS485, 4 relais, entré
 
 ## 7. Application
 
-Un seul code pour toutes les cibles, en **TypeScript** (choix validé le 28/11/2026) :
+Décision du 28/11/2026 : **une seule application de bureau** (Windows et Linux) qui fait tout, sur le modèle de l'IDE Arduino. Les versions web et mobile sont reportées. L'utilisateur ne compile rien.
 
-- **Hub** : service Node.js / TypeScript (API REST + WebSocket, client MQTT, base SQLite, découverte mDNS, flash). Tourne sur un PC Windows/Linux ou un Raspberry Pi.
-- **Interface** : application web (PWA) servie par le hub.
-- **Bureau Windows/Linux** : la même interface empaquetée avec Tauri, avec le hub intégré et l'accès USB pour flasher.
-- **Mobile** : la PWA, puis Capacitor si on veut publier sur les stores. Le flash USB n'est pas disponible sur mobile, seulement la configuration et le pilotage.
+- **Electron + TypeScript + React**, dans `app/`.
+- **Broker MQTT intégré** (aedes) sur le port 1883 : le PC qui lance l'application est le hub.
+- **Flash USB** avec esptool-js (Web Serial dans Electron). Les programmes prédéfinis sont compilés par la CI et intégrés à l'installateur (`resources/firmware/catalog.json`). Pour l'ESP32, la CI fusionne bootloader, partitions et application en une image flashée à l'adresse 0.
+- **Configuration Wi-Fi par USB** juste après le flash : l'application envoie une ligne JSON `{"cmd":"setup",...}` au firmware, qui répond `DASH {...}`. Le portail captif reste disponible en secours.
+- **Mises à jour OTA** : l'application sert les firmwares en HTTP sur le port 8070 et envoie l'URL à la carte.
+- **Installateurs** NSIS (Windows) et AppImage (Linux), produits par GitHub Actions et publiés en release sur chaque tag `v*`.
 
-Flutter a été écarté : sa version web est moins aboutie et il n'a pas d'équivalent direct à esptool-js pour le flash depuis le navigateur.
+Plus tard : la même interface pourra être servie en web, puis empaquetée pour le mobile.
 
 ## 8. Local et cloud
 
@@ -153,4 +155,4 @@ Flutter a été écarté : sa version web est moins aboutie et il n'a pas d'équ
 
 ## 11. Étape suivante
 
-Étape 2 (en cours) : firmware `firmware/dash-node`, voir son README. Puis étape 3 : hub et application en TypeScript.
+Étape 3 (en cours) : application de bureau `app/`. Ensuite : firmware des nœuds Arduino, puis web, mobile et cloud.

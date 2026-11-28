@@ -1,0 +1,101 @@
+import { app, BrowserWindow, ipcMain, session, shell } from 'electron'
+import { join } from 'node:path'
+import { Hub, MQTT_PORT } from './hub'
+import {
+  OTA_PORT, ipFor, loadCatalog, localIps, missingFiles, readFirmware, startOtaServer
+} from './firmware'
+import type { HubInfo, SerialPortChoice } from '../shared/types'
+
+const hub = new Hub()
+let win: BrowserWindow | null = null
+let pendingPortCallback: ((portId: string) => void) | null = null
+
+function createWindow(): void {
+  win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    minWidth: 900,
+    minHeight: 600,
+    title: 'DashEsp32',
+    autoHideMenuBar: true,
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false }
+  })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  if (process.env['ELECTRON_RENDERER_URL']) win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  else win.loadFile(join(__dirname, '../renderer/index.html'))
+}
+
+// ---- Accès USB (Web Serial) : l'interface choisit le port dans sa propre fenêtre ----
+function setupSerial(): void {
+  const ses = session.defaultSession
+  ses.setPermissionCheckHandler((_wc, permission) => permission === 'serial' || permission === 'media')
+  ses.setDevicePermissionHandler((details) => details.deviceType === 'serial')
+  ses.on('select-serial-port', (event, portList, _wc, callback) => {
+    event.preventDefault()
+    pendingPortCallback?.('') // annule une demande précédente
+    pendingPortCallback = callback
+    const ports: SerialPortChoice[] = portList.map((p) => ({
+      portId: p.portId,
+      portName: p.portName,
+      displayName: p.displayName,
+      vendorId: p.vendorId,
+      productId: p.productId
+    }))
+    win?.webContents.send('serial:choose', ports)
+  })
+  ipcMain.on('serial:chosen', (_e, portId: string) => {
+    pendingPortCallback?.(portId)
+    pendingPortCallback = null
+  })
+}
+
+function setupIpc(): void {
+  ipcMain.handle('hub:info', (): HubInfo => {
+    const catalog = loadCatalog()
+    return {
+      ips: localIps(),
+      mqttPort: MQTT_PORT,
+      otaPort: OTA_PORT,
+      brokerError: hub.error,
+      catalog,
+      missingFiles: missingFiles(catalog)
+    }
+  })
+  ipcMain.handle('devices:list', () => [...hub.devices.values()])
+  ipcMain.handle('device:send', (_e, id: string, leaf: string, payload: unknown) =>
+    hub.send(id, leaf, payload)
+  )
+  ipcMain.handle('device:forget', (_e, id: string) => hub.forget(id))
+  ipcMain.handle('device:ota', async (_e, id: string, programId: string) => {
+    const d = hub.devices.get(id)
+    if (!d?.info) throw new Error('Carte inconnue ou jamais vue en ligne')
+    const program = loadCatalog().programs.find((p) => p.id === programId)
+    const build = program?.builds[d.info.board]
+    if (!build) throw new Error(`Pas de programme « ${programId} » pour la carte ${d.info.board}`)
+    const url = `http://${ipFor(d.info.ip)}:${OTA_PORT}/${build.ota}`
+    d.ota = { status: 'requested' }
+    await hub.send(id, 'ota', { url })
+    return url
+  })
+  ipcMain.handle('firmware:read', (_e, file: string) => readFirmware(file))
+}
+
+app.whenReady().then(async () => {
+  setupSerial()
+  setupIpc()
+  await hub.start()
+  startOtaServer()
+  hub.on('update', (d) => win?.webContents.send('devices:update', d))
+  createWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  hub.stop()
+  if (process.platform !== 'darwin') app.quit()
+})

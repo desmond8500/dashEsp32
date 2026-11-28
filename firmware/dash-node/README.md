@@ -4,7 +4,8 @@ Firmware commun aux modules DashEsp32, pour l'ESP8266 (ESP-12F, ESP8266MOD) et l
 
 ## Ce qu'il fait
 
-- **Portail Wi-Fi** : au premier démarrage, la carte crée le point d'accès `DashEsp32-xxxxxx`. On s'y connecte avec un téléphone, on choisit le Wi-Fi et on saisit l'adresse du serveur MQTT (le hub) et le site.
+- **Configuration par USB** : l'application DashEsp32 envoie le Wi-Fi et l'adresse du hub juste après le flash (une ligne JSON, voir plus bas).
+- **Portail Wi-Fi** (secours) : au premier démarrage, la carte crée le point d'accès `DashEsp32-xxxxxx`. On s'y connecte avec un téléphone, on choisit le Wi-Fi et on saisit l'adresse du serveur MQTT (le hub) et le site.
 - **MQTT** : topics `dash/{site}/{id}/...` décrits dans [docs/architecture.md](../../docs/architecture.md#4-protocole-réseau--mqtt). Statut `online`/`offline`, infos, état, commandes, configuration, OTA.
 - **Sorties et entrées locales** : broches déclarées dans la configuration (relais, boutons avec anti-rebond).
 - **Mise à jour OTA** : message sur `.../ota` avec l'URL HTTP du firmware.
@@ -25,6 +26,14 @@ pio device monitor
 La CI GitHub compile les deux cibles à chaque push et fournit les `.bin` en artefacts.
 
 **JC3248W535** : les broches RS485 (`DASH_RS485_RX`, `DASH_RS485_TX`, `DASH_RS485_DE` dans `platformio.ini`) sont provisoires. Vérifiez sur le schéma de la carte quelles broches du connecteur d'extension sont libres avant de câbler le transceiver (MAX3485/SP3485).
+
+## Commandes USB (115200 bauds, une ligne JSON)
+
+| Envoi | Effet |
+|---|---|
+| `{"cmd":"info"}` | Répond `DASH {...}` avec les infos de la carte |
+| `{"cmd":"setup","wifi":{"ssid":"..","pass":".."},"site":"maison","mqtt":{"host":"192.168.1.10","port":1883},"name":"Salon"}` | Enregistre, répond `DASH {"cmd":"setup","ok":true,...}`, redémarre |
+| `{"cmd":"restart"}` / `{"cmd":"reset"}` | Redémarre / efface la configuration |
 
 ## Configuration à distance
 
@@ -55,7 +64,6 @@ Résultat de l'OTA sur `.../ota/status`.
 
 ## À venir
 
-- Configuration Wi-Fi par Improv (série) juste après le flash depuis l'application.
 - Ethernet (WT32-ETH01).
 - Vérification SHA-256 et signature des firmwares, MQTT sur TLS.
 - Firmware des nœuds Arduino (`firmware/arduino-node`).

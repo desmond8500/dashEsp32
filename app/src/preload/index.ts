@@ -1,0 +1,27 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { Device, HubInfo, SerialPortChoice } from '../shared/types'
+
+const api = {
+  hubInfo: (): Promise<HubInfo> => ipcRenderer.invoke('hub:info'),
+  listDevices: (): Promise<Device[]> => ipcRenderer.invoke('devices:list'),
+  send: (id: string, leaf: string, payload: unknown): Promise<void> =>
+    ipcRenderer.invoke('device:send', id, leaf, payload),
+  forget: (id: string): Promise<void> => ipcRenderer.invoke('device:forget', id),
+  ota: (id: string, programId: string): Promise<string> =>
+    ipcRenderer.invoke('device:ota', id, programId),
+  readFirmware: (file: string): Promise<Uint8Array> => ipcRenderer.invoke('firmware:read', file),
+  onDeviceUpdate: (cb: (d: Device) => void): (() => void) => {
+    const h = (_e: unknown, d: Device): void => cb(d)
+    ipcRenderer.on('devices:update', h)
+    return () => ipcRenderer.removeListener('devices:update', h)
+  },
+  onChooseSerialPort: (cb: (ports: SerialPortChoice[]) => void): (() => void) => {
+    const h = (_e: unknown, p: SerialPortChoice[]): void => cb(p)
+    ipcRenderer.on('serial:choose', h)
+    return () => ipcRenderer.removeListener('serial:choose', h)
+  },
+  chooseSerialPort: (portId: string): void => ipcRenderer.send('serial:chosen', portId)
+}
+
+export type DashApi = typeof api
+contextBridge.exposeInMainWorld('dash', api)

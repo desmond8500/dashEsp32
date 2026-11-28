@@ -127,11 +127,11 @@ static void applyConfig(JsonObjectConst obj) {
   configSave(cfg);
   setupPins();
   gw::setNodes(cfg.nodes, cfg.pollMs);
+  mqtt.setServer(cfg.mqttHost.c_str(), cfg.mqttPort);  // c_str() a pu changer
   if (cfg.site != oldSite || cfg.mqttHost != oldHost || cfg.mqttPort != oldPort) {
     // Les topics ou le broker changent : on se reconnecte proprement.
     mqtt.disconnect();
     base = "dash/" + cfg.site + "/" + deviceId;
-    mqtt.setServer(cfg.mqttHost.c_str(), cfg.mqttPort);
     lastMqttTry = 0;
   } else {
     publishInfo();
@@ -201,61 +201,136 @@ static void ensureMqtt() {
   stateDirty = true;
 }
 
-// ---------- Wi-Fi et portail ----------
+// ---------- Wi-Fi et portail (non bloquant) ----------
+
+static WiFiManager wm;
+static WiFiManagerParameter *pSite, *pHost, *pPort, *pUser, *pPass;
+static bool netReady = false;  // HTTP + mDNS démarrés
 
 static void startWifi(bool forcePortal) {
-  WiFiManager wm;
-  char port[6];
+  static char port[6];
   snprintf(port, sizeof(port), "%u", cfg.mqttPort);
-  WiFiManagerParameter pSite("site", "Site (maison)", cfg.site.c_str(), 32);
-  WiFiManagerParameter pHost("mqtt_host", "Serveur MQTT (IP du hub)", cfg.mqttHost.c_str(), 64);
-  WiFiManagerParameter pPort("mqtt_port", "Port MQTT", port, 6);
-  WiFiManagerParameter pUser("mqtt_user", "Utilisateur MQTT", cfg.mqttUser.c_str(), 32);
-  WiFiManagerParameter pPass("mqtt_pass", "Mot de passe MQTT", cfg.mqttPass.c_str(), 64,
-                             "type='password'");
-  wm.addParameter(&pSite);
-  wm.addParameter(&pHost);
-  wm.addParameter(&pPort);
-  wm.addParameter(&pUser);
-  wm.addParameter(&pPass);
+  pSite = new WiFiManagerParameter("site", "Site (maison)", cfg.site.c_str(), 32);
+  pHost = new WiFiManagerParameter("mqtt_host", "Serveur MQTT (IP du PC)", cfg.mqttHost.c_str(), 64);
+  pPort = new WiFiManagerParameter("mqtt_port", "Port MQTT", port, 6);
+  pUser = new WiFiManagerParameter("mqtt_user", "Utilisateur MQTT", cfg.mqttUser.c_str(), 32);
+  pPass = new WiFiManagerParameter("mqtt_pass", "Mot de passe MQTT", cfg.mqttPass.c_str(), 64,
+                                   "type='password'");
+  wm.addParameter(pSite);
+  wm.addParameter(pHost);
+  wm.addParameter(pPort);
+  wm.addParameter(pUser);
+  wm.addParameter(pPass);
   wm.setSaveParamsCallback([] { saveRequested = true; });
   wm.setSaveConfigCallback([] { saveRequested = true; });
-  wm.setConfigPortalTimeout(300);
+  wm.setConfigPortalBlocking(false);  // la liaison USB reste disponible pendant le portail
   wm.setHostname(deviceId.c_str());
 
   String ap = "DashEsp32-" + deviceId.substring(5);
-  bool ok = forcePortal ? wm.startConfigPortal(ap.c_str()) : wm.autoConnect(ap.c_str());
+  if (forcePortal) wm.startConfigPortal(ap.c_str());
+  else wm.autoConnect(ap.c_str());
+}
 
+static void wifiLoop() {
+  wm.process();
   if (saveRequested) {
-    cfg.site = pSite.getValue();
-    cfg.mqttHost = pHost.getValue();
-    cfg.mqttPort = atoi(pPort.getValue()) ?: 1883;
-    cfg.mqttUser = pUser.getValue();
-    cfg.mqttPass = pPass.getValue();
-    configSave(cfg);
     saveRequested = false;
+    cfg.site = pSite->getValue();
+    cfg.mqttHost = pHost->getValue();
+    cfg.mqttPort = atoi(pPort->getValue()) ?: 1883;
+    cfg.mqttUser = pUser->getValue();
+    cfg.mqttPass = pPass->getValue();
+    configSave(cfg);
+    base = "dash/" + cfg.site + "/" + deviceId;
+    mqtt.setServer(cfg.mqttHost.c_str(), cfg.mqttPort);
   }
-  if (!ok) {
-    Serial.println("Wi-Fi: pas de connexion, redémarrage");
-    delay(1000);
-    ESP.restart();
-  }
+}
+
+static void factoryReset() {
+  Serial.println("Réinitialisation de la configuration");
+  configErase();
+  wm.resetSettings();
+  delay(200);
+  ESP.restart();
 }
 
 static void checkResetButton() {
   static uint32_t pressedAt = 0;
   if (digitalRead(DASH_RESET_PIN) == LOW) {
     if (!pressedAt) pressedAt = millis();
-    if (millis() - pressedAt > RESET_HOLD_MS) {
-      Serial.println("Réinitialisation de la configuration");
-      configErase();
-      WiFiManager wm;
-      wm.resetSettings();
-      delay(200);
-      ESP.restart();
-    }
+    if (millis() - pressedAt > RESET_HOLD_MS) factoryReset();
   } else {
     pressedAt = 0;
+  }
+}
+
+// ---------- liaison USB avec l'application ----------
+// Une commande JSON par ligne. Réponses préfixées par "DASH " pour les
+// distinguer des logs :
+//   {"cmd":"info"}
+//   {"cmd":"setup","wifi":{"ssid":"..","pass":".."},"site":"maison",
+//    "mqtt":{"host":"192.168.1.10","port":1883},"name":"Salon"}
+//   {"cmd":"reset"}   {"cmd":"restart"}
+
+static void serialReply(JsonDocument &doc) {
+  Serial.print("DASH ");
+  serializeJson(doc, Serial);
+  Serial.println();
+}
+
+static void handleSerialCommand(const String &line) {
+  JsonDocument in;
+  JsonDocument out;
+  if (deserializeJson(in, line)) return;
+  String cmd = in["cmd"] | "";
+  out["cmd"] = cmd;
+  if (cmd == "info") {
+    fillInfo(out);
+    out["wifi"] = WiFi.status() == WL_CONNECTED;
+    out["mqtt"] = mqtt.connected();
+    out["ssid"] = WiFi.SSID();
+    serialReply(out);
+  } else if (cmd == "setup") {
+    configApply(cfg, in.as<JsonObjectConst>());
+    bool saved = configSave(cfg);
+    out["ok"] = saved;
+    out["id"] = deviceId;
+    serialReply(out);
+    const char *ssid = in["wifi"]["ssid"] | "";
+    if (strlen(ssid)) {
+      const char *pass = in["wifi"]["pass"] | "";
+      if (wm.getConfigPortalActive()) wm.stopConfigPortal();
+      WiFi.persistent(true);
+      WiFi.mode(WIFI_STA);
+      WiFi.begin(ssid, pass);  // identifiants mémorisés pour les démarrages suivants
+    }
+    delay(300);
+    ESP.restart();
+  } else if (cmd == "reset") {
+    out["ok"] = true;
+    serialReply(out);
+    factoryReset();
+  } else if (cmd == "restart") {
+    out["ok"] = true;
+    serialReply(out);
+    delay(100);
+    ESP.restart();
+  } else {
+    out["error"] = "commande inconnue";
+    serialReply(out);
+  }
+}
+
+static void serialLoop() {
+  static String buf;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\n' || c == '\r') {
+      if (buf.length()) handleSerialCommand(buf);
+      buf = "";
+    } else if (buf.length() < 768) {
+      buf += c;
+    }
   }
 }
 
@@ -311,12 +386,9 @@ void setup() {
 
   // Bouton maintenu au démarrage = portail forcé
   bool forcePortal = digitalRead(DASH_RESET_PIN) == LOW || cfg.mqttHost.isEmpty();
-  startWifi(forcePortal);
-  Serial.printf("Wi-Fi: %s\n", WiFi.localIP().toString().c_str());
-
   base = "dash/" + cfg.site + "/" + deviceId;
+  startWifi(forcePortal);
   setupPins();
-  setupHttp();
 
   mqtt.setBufferSize(MQTT_MAX_PACKET_SIZE);
   mqtt.setServer(cfg.mqttHost.c_str(), cfg.mqttPort);
@@ -330,13 +402,23 @@ void setup() {
 
 void loop() {
   checkResetButton();
+  serialLoop();
+  wifiLoop();
+  scanInputs();
+  gw::loop();
+
+  bool online = WiFi.status() == WL_CONNECTED && !wm.getConfigPortalActive();
+  if (!online) return;
+  if (!netReady) {
+    Serial.printf("Wi-Fi: %s\n", WiFi.localIP().toString().c_str());
+    setupHttp();
+    netReady = true;
+  }
   http.handleClient();
 #if defined(ESP8266)
   MDNS.update();
 #endif
   ensureMqtt();
   mqtt.loop();
-  scanInputs();
-  gw::loop();
   if (mqtt.connected() && (stateDirty || millis() - lastState > cfg.statePeriodMs)) publishState();
 }
