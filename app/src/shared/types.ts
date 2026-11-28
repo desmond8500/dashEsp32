@@ -39,6 +39,9 @@ export interface DeviceInfo {
   inputs: number
   nodes: number[]
   uptime: number
+  display?: boolean
+  reset?: string // raison du dernier redémarrage
+  safeMode?: boolean // écran désactivé après des plantages
 }
 
 export interface DeviceState {

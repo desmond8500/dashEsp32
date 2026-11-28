@@ -21,14 +21,11 @@ export async function waitForPort(old: SerialPort, log: Log, timeoutMs = 10000):
       return i.usbVendorId === usbVendorId && i.usbProductId === usbProductId
     })
     if (match) {
-      try {
-        await match.open({ baudRate: 115200 })
-        await match.close()
-        log('Port retrouvé')
-        return match
-      } catch {
-        // pas encore prêt
-      }
+      // On ne l'ouvre pas ici : ouvrir et refermer le port USB natif peut
+      // faire redémarrer la carte. On laisse simplement le temps au port d'être prêt.
+      await sleep(1000)
+      log('Port retrouvé')
+      return match
     }
     await sleep(700)
   }

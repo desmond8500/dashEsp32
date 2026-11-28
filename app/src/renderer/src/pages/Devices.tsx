@@ -85,6 +85,14 @@ function DeviceCard({ d, hub }: { d: Device; hub: HubInfo }) {
       </div>
 
       {msg && <p className="muted small">{msg}</p>}
+      {info?.safeMode && (
+        <p className="err small">
+          Mode sans écran : la carte a planté plusieurs fois de suite au démarrage (dernière cause : {info.reset}).
+        </p>
+      )}
+      {info?.reset && !info.safeMode && ['plantage', 'watchdog', 'tension trop basse'].includes(info.reset) && (
+        <p className="err small">Dernier redémarrage : {info.reset}.</p>
+      )}
       {d.ota && d.ota.status !== 'requested' && (
         <p className={d.ota.status === 'failed' ? 'err small' : 'muted small'}>
           Mise à jour : {d.ota.status} {d.ota.error ?? ''}

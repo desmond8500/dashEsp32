@@ -34,6 +34,44 @@ using WebServerT = WebServer;
 static const uint32_t RESET_HOLD_MS = 5000;
 static const uint32_t DEBOUNCE_MS = 50;
 
+// ---------- redémarrages et mode sans écran ----------
+// Si la carte plante deux fois de suite, l'écran n'est pas démarré au boot
+// suivant (un pilote d'écran qui plante ferait redémarrer la carte en boucle).
+#if defined(ESP8266)
+static String resetReason() { return ESP.getResetReason(); }
+static bool lastBootCrashed() {
+  uint32_t r = ESP.getResetInfoPtr()->reason;
+  return r == REASON_EXCEPTION_RST || r == REASON_WDT_RST || r == REASON_SOFT_WDT_RST;
+}
+static uint32_t crashCount = 0;
+#else
+#include <esp_system.h>
+static String resetReason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "alimentation";
+    case ESP_RST_EXT: return "bouton reset";
+    case ESP_RST_SW: return "logiciel";
+    case ESP_RST_PANIC: return "plantage";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_BROWNOUT: return "tension trop basse";
+    case ESP_RST_DEEPSLEEP: return "veille";
+    case ESP_RST_USB: return "USB";
+    default: return "inconnu";
+  }
+}
+static bool lastBootCrashed() {
+  esp_reset_reason_t r = esp_reset_reason();
+  return r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT ||
+         r == ESP_RST_WDT || r == ESP_RST_BROWNOUT;
+}
+RTC_NOINIT_ATTR static uint32_t crashCount;  // conservé à travers les redémarrages à chaud
+#endif
+static const uint32_t SAFE_MODE_CRASHES = 2;
+static const uint32_t STABLE_MS = 30000;
+static bool safeMode = false;
+
 static Config cfg;
 static String deviceId;  // dash-xxxxxx (fin de l'adresse MAC)
 static String base;      // dash/{site}/{deviceId}
@@ -95,6 +133,8 @@ static void fillInfo(JsonDocument &doc) {
   doc["link"] = "wifi";
   doc["rs485"] = gw::enabled();
   doc["display"] = ui::enabled();
+  doc["reset"] = resetReason();
+  doc["safeMode"] = safeMode;
   doc["outputs"] = cfg.outputs.size();
   doc["inputs"] = cfg.inputs.size();
   JsonArray n = doc["nodes"].to<JsonArray>();
@@ -439,7 +479,12 @@ void setup() {
   bool forcePortal = digitalRead(DASH_RESET_PIN) == LOW || cfg.mqttHost.isEmpty();
   base = "dash/" + cfg.site + "/" + deviceId;
   setupPins();
-  ui::begin(fillScreen, onScreenToggle);
+  if (lastBootCrashed()) crashCount = crashCount < 100 ? crashCount + 1 : 100;
+  else crashCount = 0;
+  safeMode = crashCount >= SAFE_MODE_CRASHES;
+  Con.printf("Redémarrage : %s (plantages de suite : %u)\n", resetReason().c_str(), (unsigned)crashCount);
+  if (safeMode) Con.println("Mode sans écran : la carte a planté plusieurs fois de suite");
+  else ui::begin(fillScreen, onScreenToggle);
   startWifi(forcePortal);
 
   mqtt.setBufferSize(MQTT_MAX_PACKET_SIZE);
@@ -457,6 +502,8 @@ void setup() {
   boot["id"] = deviceId;
   boot["fw"] = DASH_FW_VERSION;
   boot["board"] = DASH_BOARD;
+  boot["reset"] = resetReason();
+  boot["safeMode"] = safeMode;
   serialReply(boot);
 }
 
@@ -467,6 +514,7 @@ void loop() {
   scanInputs();
   gw::loop();
   ui::loop();
+  if (crashCount && millis() > STABLE_MS) crashCount = 0;  // fonctionnement stable
 
   bool online = WiFi.status() == WL_CONNECTED && !wm.getConfigPortalActive();
   if (!online) return;
