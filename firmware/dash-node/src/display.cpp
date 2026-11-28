@@ -12,6 +12,7 @@ bool enabled() { return false; }
 
 #include <Arduino_GFX_Library.h>
 #include <Wire.h>
+#include "console.h"
 
 // Brochage du JC3248W535 (écran QSPI AXS15231B + tactile I2C)
 #define LCD_CS 45
@@ -137,7 +138,7 @@ void begin(FillFn fill, ToggleFn toggle) {
   panel = new Arduino_AXS15231B(bus, GFX_NOT_DEFINED, 0, false, SCREEN_W, SCREEN_H);
   gfx = new Arduino_Canvas(SCREEN_W, SCREEN_H, panel, 0, 0, 0);
   if (!gfx->begin()) {
-    Serial.println("Ecran : initialisation impossible");
+    Con.println("Ecran : initialisation impossible");
     gfx = nullptr;
     return;
   }

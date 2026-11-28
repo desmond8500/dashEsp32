@@ -3,6 +3,39 @@ import { ESPLoader, Transport } from 'esptool-js'
 
 export type Log = (line: string) => void
 
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+export const isNativeUsb = (port: SerialPort): boolean => port.getInfo().usbVendorId === 0x303a
+
+// Après un redémarrage, une carte en USB natif disparaît puis réapparaît :
+// on retrouve son port (même identifiant USB) sans redemander à l'utilisateur.
+export async function waitForPort(old: SerialPort, log: Log, timeoutMs = 10000): Promise<SerialPort> {
+  const { usbVendorId, usbProductId } = old.getInfo()
+  log('La carte redémarre, recherche de son port USB…')
+  await sleep(1500)
+  const end = Date.now() + timeoutMs
+  while (Date.now() < end) {
+    const ports = await navigator.serial.getPorts()
+    const match = ports.find((p) => {
+      const i = p.getInfo()
+      return i.usbVendorId === usbVendorId && i.usbProductId === usbProductId
+    })
+    if (match) {
+      try {
+        await match.open({ baudRate: 115200 })
+        await match.close()
+        log('Port retrouvé')
+        return match
+      } catch {
+        // pas encore prêt
+      }
+    }
+    await sleep(700)
+  }
+  log('Port non retrouvé automatiquement')
+  return old
+}
+
 // Ouvre la fenêtre de choix de port (gérée par PortPicker).
 export async function pickPort(): Promise<SerialPort> {
   return navigator.serial.requestPort()
@@ -57,9 +90,8 @@ export class SerialSession {
     void this.readLoop()
   }
 
-  // Port USB natif de l'ESP32-S3/C3 : un reset fait disparaître le port.
   isNativeUsb(): boolean {
-    return this.port.getInfo().usbVendorId === 0x303a
+    return isNativeUsb(this.port)
   }
 
   // Redémarre la carte en mode normal par les lignes DTR/RTS (circuit d'auto-reset

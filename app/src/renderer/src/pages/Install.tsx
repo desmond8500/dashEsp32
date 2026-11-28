@@ -1,7 +1,7 @@
 // Installer une carte : flash du programme prédéfini puis configuration Wi-Fi par USB.
 import { useState } from 'react'
 import type { HubInfo } from '../../../shared/types'
-import { SerialSession, flash, pickPort } from '../lib/serial'
+import { SerialSession, flash, isNativeUsb, pickPort, waitForPort } from '../lib/serial'
 
 type Phase = 'form' | 'flashing' | 'configuring' | 'done' | 'error'
 
@@ -90,6 +90,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
         log(`Lecture du programme ${build.flash}`)
         const image = await window.dash.readFirmware(build.flash)
         await flash(port, image, log, setProgress)
+        if (isNativeUsb(port)) port = await waitForPort(port, log)
       }
       setPhase('configuring')
       await configure(port)

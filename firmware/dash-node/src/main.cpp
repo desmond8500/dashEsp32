@@ -24,6 +24,7 @@ using WebServerT = WebServer;
 #endif
 
 #include "config.h"
+#include "console.h"
 #include "display.h"
 #include "modbus_gw.h"
 
@@ -190,10 +191,10 @@ static void ensureMqtt() {
                                will.c_str(), 1, true, "offline")
                 : mqtt.connect(deviceId.c_str(), will.c_str(), 1, true, "offline");
   if (!ok) {
-    Serial.printf("MQTT: échec (%d)\n", mqtt.state());
+    Con.printf("MQTT: échec (%d)\n", mqtt.state());
     return;
   }
-  Serial.println("MQTT: connecté");
+  Con.println("MQTT: connecté");
   mqtt.publish(will.c_str(), "online", true);
   mqtt.subscribe(topic("cmd").c_str());
   mqtt.subscribe(topic("config").c_str());
@@ -251,7 +252,7 @@ static void wifiLoop() {
 }
 
 static void factoryReset() {
-  Serial.println("Réinitialisation de la configuration");
+  Con.println("Réinitialisation de la configuration");
   configErase();
   wm.resetSettings();
   delay(200);
@@ -277,9 +278,9 @@ static void checkResetButton() {
 //   {"cmd":"reset"}   {"cmd":"restart"}
 
 static void serialReply(JsonDocument &doc) {
-  Serial.print("DASH ");
-  serializeJson(doc, Serial);
-  Serial.println();
+  Con.print("DASH ");
+  serializeJson(doc, Con);
+  Con.println();
 }
 
 static void handleSerialCommand(const String &line) {
@@ -327,8 +328,8 @@ static void handleSerialCommand(const String &line) {
 
 static void serialLoop() {
   static String buf;
-  while (Serial.available()) {
-    char c = Serial.read();
+  while (Con.available()) {
+    char c = Con.read();
     if (c == '\n' || c == '\r') {
       if (buf.length()) handleSerialCommand(buf);
       buf = "";
@@ -420,7 +421,7 @@ static void onScreenToggle(const ui::Item &it) {
 // ---------- setup / loop ----------
 
 void setup() {
-  Serial.begin(115200);
+  Con.begin(115200);
   delay(100);
   pinMode(DASH_RESET_PIN, INPUT_PULLUP);
 
@@ -429,9 +430,9 @@ void setup() {
   mac.replace(":", "");
   mac.toLowerCase();
   deviceId = "dash-" + mac.substring(6);
-  Serial.printf("\nDashEsp32 %s (%s) %s\n", DASH_FW_VERSION, DASH_BOARD, deviceId.c_str());
+  Con.printf("\nDashEsp32 %s (%s) %s\n", DASH_FW_VERSION, DASH_BOARD, deviceId.c_str());
 
-  if (!configBegin()) Serial.println("LittleFS: échec du montage");
+  if (!configBegin()) Con.println("LittleFS: échec du montage");
   configLoad(cfg);
 
   // Bouton maintenu au démarrage = portail forcé
@@ -470,7 +471,7 @@ void loop() {
   bool online = WiFi.status() == WL_CONNECTED && !wm.getConfigPortalActive();
   if (!online) return;
   if (!netReady) {
-    Serial.printf("Wi-Fi: %s\n", WiFi.localIP().toString().c_str());
+    Con.printf("Wi-Fi: %s\n", WiFi.localIP().toString().c_str());
     setupHttp();
     netReady = true;
   }
