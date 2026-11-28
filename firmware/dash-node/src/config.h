@@ -19,6 +19,8 @@ struct Config {
   std::vector<uint8_t> nodes;     // adresses Modbus des nœuds RS485
   uint32_t pollMs = 500;          // période d'interrogation du bus
   uint32_t statePeriodMs = 30000; // republication périodique de l'état
+  bool haDiscovery = true;        // annonce Home Assistant (découverte MQTT)
+  String haPrefix = "homeassistant"; // préfixe de découverte de Home Assistant
 };
 
 bool configBegin();

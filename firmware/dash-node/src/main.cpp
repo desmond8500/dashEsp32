@@ -1,6 +1,7 @@
 // DashEsp32 - firmware de base des modules domotiques.
 // Fonctions : portail Wi-Fi, MQTT (topics dash/{site}/{device}/...), sorties et
-// entrées locales, mise à jour OTA par HTTP, passerelle Modbus RTU (ESP32).
+// entrées locales, mise à jour OTA par HTTP, passerelle Modbus RTU (ESP32),
+// découverte MQTT Home Assistant (homeassistant/...).
 // Protocole : docs/architecture.md, sections 4 et 5.
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -134,6 +135,7 @@ static void fillInfo(JsonDocument &doc) {
   doc["display"] = ui::enabled();
   doc["reset"] = resetReason();
   doc["safeMode"] = safeMode;
+  doc["ha"] = cfg.haDiscovery;
   doc["outputs"] = cfg.outputs.size();
   doc["inputs"] = cfg.inputs.size();
   JsonArray n = doc["nodes"].to<JsonArray>();
@@ -159,6 +161,96 @@ static void publishState() {
   lastState = millis();
 }
 
+// ---------- Home Assistant (découverte MQTT) ----------
+// Annonce chaque relais, entrée et mesure dans {prefix}/{composant}/{id}/{objet}/config.
+// Home Assistant crée alors les entités tout seul, sans YAML.
+
+static bool haAnnounce = false;  // annonce à (re)faire depuis loop(), hors du callback MQTT
+static const uint8_t HA_MAX = 8;  // nombre d'emplacements nettoyés quand des broches disparaissent
+
+static void haDevice(JsonObject dev) {
+  dev["identifiers"].to<JsonArray>().add(deviceId);
+  dev["name"] = cfg.name.length() ? cfg.name : deviceId;
+  dev["manufacturer"] = "DashEsp32";
+  dev["model"] = DASH_BOARD;
+  dev["sw_version"] = DASH_FW_VERSION;
+  dev["configuration_url"] = "http://" + WiFi.localIP().toString() + "/";
+}
+
+static String haTopic(const char *component, const String &object) {
+  return cfg.haPrefix + "/" + component + "/" + deviceId + "/" + object + "/config";
+}
+
+static void haPublish(const char *component, const String &object, JsonDocument &doc) {
+  doc["unique_id"] = deviceId + "_" + object;
+  doc["object_id"] = deviceId + "_" + object;
+  doc["availability_topic"] = topic("status");
+  haDevice(doc["device"].to<JsonObject>());
+  publishJson(haTopic(component, object), doc, true);
+  yield();
+}
+
+static void haRemove(const char *component, const String &object) {
+  mqtt.publish(haTopic(component, object).c_str(), "", true);
+}
+
+static void publishDiscovery() {
+  if (!cfg.haDiscovery) {
+    // Désactivée : on retire les annonces pour que Home Assistant oublie le module.
+    for (uint8_t i = 0; i < HA_MAX; i++) {
+      haRemove("switch", "out" + String(i));
+      haRemove("binary_sensor", "in" + String(i));
+    }
+    haRemove("sensor", "rssi");
+    haRemove("button", "restart");
+    return;
+  }
+  for (uint8_t i = 0; i < HA_MAX; i++) {
+    String obj = "out" + String(i);
+    if (i >= cfg.outputs.size()) { haRemove("switch", obj); continue; }
+    JsonDocument doc;
+    doc["name"] = "Relais " + String(i + 1);
+    doc["command_topic"] = topic("cmd");
+    doc["payload_on"] = "{\"out\":" + String(i) + ",\"value\":true}";
+    doc["payload_off"] = "{\"out\":" + String(i) + ",\"value\":false}";
+    doc["state_topic"] = topic("state");
+    doc["value_template"] = "{{ 'ON' if value_json.outputs[" + String(i) + "] else 'OFF' }}";
+    doc["state_on"] = "ON";
+    doc["state_off"] = "OFF";
+    haPublish("switch", obj, doc);
+  }
+  for (uint8_t i = 0; i < HA_MAX; i++) {
+    String obj = "in" + String(i);
+    if (i >= cfg.inputs.size()) { haRemove("binary_sensor", obj); continue; }
+    JsonDocument doc;
+    doc["name"] = "Entrée " + String(i + 1);
+    doc["state_topic"] = topic("state");
+    doc["value_template"] = "{{ 'ON' if value_json.inputs[" + String(i) + "] else 'OFF' }}";
+    haPublish("binary_sensor", obj, doc);
+  }
+  {
+    JsonDocument doc;
+    doc["name"] = "Signal Wi-Fi";
+    doc["state_topic"] = topic("state");
+    doc["value_template"] = "{{ value_json.rssi }}";
+    doc["unit_of_measurement"] = "dBm";
+    doc["device_class"] = "signal_strength";
+    doc["state_class"] = "measurement";
+    doc["entity_category"] = "diagnostic";
+    haPublish("sensor", "rssi", doc);
+  }
+  {
+    JsonDocument doc;
+    doc["name"] = "Redémarrer";
+    doc["command_topic"] = topic("cmd");
+    doc["payload_press"] = "{\"restart\":true}";
+    doc["device_class"] = "restart";
+    doc["entity_category"] = "config";
+    haPublish("button", "restart", doc);
+  }
+  Con.println("Home Assistant : module annoncé");
+}
+
 // ---------- commandes MQTT ----------
 
 static void applyConfig(JsonObjectConst obj) {
@@ -177,6 +269,7 @@ static void applyConfig(JsonObjectConst obj) {
     lastMqttTry = 0;
   } else {
     publishInfo();
+    haAnnounce = true;  // broches, nom ou préfixe ont pu changer
     stateDirty = true;
   }
 }
@@ -197,10 +290,14 @@ static void runOta(JsonObjectConst obj) {
 }
 
 static void onMessage(char *t, byte *payload, unsigned int len) {
+  String tp(t);
+  if (tp == cfg.haPrefix + "/status") {
+    if (len == 6 && memcmp(payload, "online", 6) == 0) haAnnounce = true;
+    return;
+  }
   JsonDocument doc;
   if (deserializeJson(doc, payload, len)) return;
   JsonObjectConst obj = doc.as<JsonObjectConst>();
-  String tp(t);
   String rel = tp.substring(base.length() + 1);
 
   if (rel == "cmd") {
@@ -273,7 +370,11 @@ static void ensureMqtt() {
   mqtt.subscribe(topic("config").c_str());
   mqtt.subscribe(topic("ota").c_str());
   if (gw::enabled()) mqtt.subscribe(topic("node/+/cmd").c_str());
+  // Home Assistant republie son statut « online » à chaque redémarrage :
+  // on se réannonce alors pour qu'il retrouve les entités.
+  if (cfg.haDiscovery) mqtt.subscribe((cfg.haPrefix + "/status").c_str());
   publishInfo();
+  haAnnounce = true;
   stateDirty = true;
 }
 
@@ -631,5 +732,10 @@ void loop() {
 #endif
   ensureMqtt();
   mqtt.loop();
+  if (mqtt.connected() && haAnnounce) {
+    haAnnounce = false;
+    publishDiscovery();
+    stateDirty = true;  // l'état suit l'annonce pour que les entités aient une valeur
+  }
   if (mqtt.connected() && (stateDirty || millis() - lastState > cfg.statePeriodMs)) publishState();
 }

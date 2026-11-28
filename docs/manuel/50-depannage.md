@@ -1,6 +1,6 @@
 # Chapitre 50 — Dépannage
 
-`MMS-DASH · Rév. 4 · 28/11/2026 · Applicabilité 0.5.2`
+`MMS-DASH · Rév. 5 · 28/11/2026 · Applicabilité 0.6.0`
 
 Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérifier après chacune. Ne passer à l'action suivante que si le symptôme persiste.
 
@@ -11,7 +11,7 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | S-01 | La carte n'apparaît pas dans la liste des ports USB | 50-2 |
 | S-02 | Le flash ne démarre pas ou échoue | 50-2 |
 | S-03 | JC3248W535 : redémarre en boucle, « rst:0x7 TG0WDT_SYS_RST … ets_loader.c 78 » au moniteur série | 50-2 |
-| ▌R S-13 | « Impossible d'ouvrir le port USB : il est occupé ou le pilote ne répond pas » (avant 0.5.2 : « Failed to execute 'open' on 'SerialPort': Failed to open serial port. ») | 50-2 |
+| S-13 | « Impossible d'ouvrir le port USB : il est occupé ou le pilote ne répond pas » (avant 0.5.2 : « Failed to execute 'open' on 'SerialPort': Failed to open serial port. ») | 50-2 |
 | S-04 | « La carte n'a rien envoyé du tout » après le flash | 50-3 |
 | S-05 | « La carte envoie des messages mais ne répond pas à la configuration » | 50-3 |
 | S-06 | Écran `Portail DashEsp32-…` ou `Wi-Fi deconnecte` après configuration | 50-4 |
@@ -21,8 +21,9 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | S-10 | « Mode sans écran » ou « Dernier redémarrage : plantage / watchdog / tension trop basse » | 50-7 |
 | S-11 | Mise à jour OTA « failed » | 50-8 |
 | S-12 | « Ce programme n'est pas inclus dans cette version de l'application » | 50-8 |
+| ▌R S-14 | Le module n'apparaît pas dans Home Assistant, ou ses entités sont « Indisponible » | 50-10 |
 
-## ▌R 50-2 Liaison USB et flash (S-01, S-02, S-03, S-13)
+## 50-2 Liaison USB et flash (S-01, S-02, S-03, S-13)
 
 | Cause probable | Action |
 |---|---|
@@ -33,10 +34,10 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | Port occupé par le moniteur série | **« Déconnecter »** dans « Moniteur série » |
 | ESP8266 : alimentation insuffisante | Régulateur 3,3 V séparé (21-2-1 NOTE) |
 | S-03 : image de programme ancienne (< 0.4.1) | Mettre l'application à jour (40-2-1) et réinstaller le programme |
-| ▌R S-13 : port déjà utilisé par un autre programme (IDE Arduino et son moniteur série, autre fenêtre DashEsp32, PuTTY…) | Fermer ce programme, puis réessayer |
-| ▌R S-13 : port bloqué après un plantage ou une déconnexion | Débrancher la carte, attendre 5 s, la rebrancher, réessayer |
-| ▌R S-13 : Windows, pilote CP210x (ESP32 DevKit) ou CH340 (ESP8266) défaillant | Réinstaller le pilote du fabricant de l'adaptateur, puis redémarrer le PC |
-| ▌R S-13 : Linux, pas d'accès au port | 10-2-1 étape 3 (groupe `dialout`) |
+| S-13 : port déjà utilisé par un autre programme (IDE Arduino et son moniteur série, autre fenêtre DashEsp32, PuTTY…) | Fermer ce programme, puis réessayer |
+| S-13 : port bloqué après un plantage ou une déconnexion | Débrancher la carte, attendre 5 s, la rebrancher, réessayer |
+| S-13 : Windows, pilote CP210x (ESP32 DevKit) ou CH340 (ESP8266) défaillant | Réinstaller le pilote du fabricant de l'adaptateur, puis redémarrer le PC |
+| S-13 : Linux, pas d'accès au port | 10-2-1 étape 3 (groupe `dialout`) |
 
 ## 50-3 Configuration USB après le flash (S-04, S-05)
 
@@ -101,3 +102,15 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 ## 50-9 Comptes rendus d'anomalie
 
 Pour toute anomalie non résolue, noter : date, version de l'application et du programme, type de carte et identifiant `dash-xxxxxx`, symptôme (code S-xx), résultat du **« Diagnostiquer »**, et les dernières lignes du moniteur série. Ces informations alimentent la révision suivante du manuel.
+
+## ▌R 50-10 Home Assistant (S-14)
+
+| Cause probable | Action |
+|---|---|
+| ▌R Programme de la carte antérieur à 0.6.0 | Mettre la carte à jour (40-3-1). La version est sur la fiche de l'onglet « Appareils » |
+| ▌R L'intégration MQTT de Home Assistant vise un autre serveur | Refaire 30-5-1 étape 3 avec l'adresse affichée dans « Serveur : *IP* » |
+| ▌R Application DashEsp32 fermée ou PC éteint (entités « Indisponible ») | Démarrer l'application sur le PC hub (30-5 AVERTISSEMENT) |
+| ▌R Home Assistant n'atteint pas le port 1883 du PC | Pare-feu Windows : 10-3-1 |
+| ▌R Option décochée dans « Réglages » | 30-5-2 |
+| ▌R Découverte désactivée dans Home Assistant, ou préfixe différent de `homeassistant` | Intégration MQTT → « Configurer » → options : cocher « Activer la découverte », préfixe `homeassistant` |
+| ▌R Un relais ou une entrée manque | Déclarer la broche dans « Réglages » (30-2). Au plus 8 relais et 8 entrées sont annoncés |

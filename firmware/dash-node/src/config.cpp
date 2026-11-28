@@ -39,6 +39,12 @@ void configApply(Config &cfg, JsonObjectConst src) {
   if (src["pollMs"].is<uint32_t>()) cfg.pollMs = std::max<uint32_t>(50, src["pollMs"].as<uint32_t>());
   if (src["statePeriodMs"].is<uint32_t>())
     cfg.statePeriodMs = std::max<uint32_t>(1000, src["statePeriodMs"].as<uint32_t>());
+  JsonObjectConst ha = src["ha"];
+  if (!ha.isNull()) {
+    if (ha["discovery"].is<bool>()) cfg.haDiscovery = ha["discovery"];
+    if (ha["prefix"].is<const char *>() && strlen(ha["prefix"].as<const char *>()))
+      cfg.haPrefix = ha["prefix"].as<const char *>();
+  }
 }
 
 void configToJson(const Config &cfg, JsonObject dst, bool withSecrets) {
@@ -63,6 +69,9 @@ void configToJson(const Config &cfg, JsonObject dst, bool withSecrets) {
   for (auto a : cfg.nodes) n.add(a);
   dst["pollMs"] = cfg.pollMs;
   dst["statePeriodMs"] = cfg.statePeriodMs;
+  JsonObject ha = dst["ha"].to<JsonObject>();
+  ha["discovery"] = cfg.haDiscovery;
+  ha["prefix"] = cfg.haPrefix;
 }
 
 bool configLoad(Config &cfg) {

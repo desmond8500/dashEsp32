@@ -166,12 +166,14 @@ function Settings({ d, close, run }: {
   const [inputs, setInputs] = useState('')
   const [activeLow, setActiveLow] = useState(false)
   const [nodes, setNodes] = useState(info.nodes.join(', '))
+  const [ha, setHa] = useState(info.ha !== false)
 
   const save = (): Promise<void> =>
     run(async () => {
       const cfg: Record<string, unknown> = { name, nodes: parsePins(nodes).filter((a) => a >= 1 && a <= 247) }
       if (outputs.trim()) { cfg.outputs = parsePins(outputs); cfg.outputsActiveLow = activeLow }
       if (inputs.trim()) cfg.inputs = parsePins(inputs)
+      if (info.ha !== undefined) cfg.ha = { discovery: ha }
       await window.dash.send(d.id, 'config', cfg)
       close()
     }, 'Réglages envoyés')
@@ -199,6 +201,12 @@ function Settings({ d, close, run }: {
         <input type="checkbox" checked={activeLow} onChange={(e) => setActiveLow(e.target.checked)} />
         Relais actifs à l'état bas (cas de la plupart des modules relais)
       </label>
+      {info.ha !== undefined && (
+        <label className="check">
+          <input type="checkbox" checked={ha} onChange={(e) => setHa(e.target.checked)} />
+          Visible dans Home Assistant (découverte MQTT)
+        </label>
+      )}
       <div className="actions">
         <button className="secondary" onClick={close}>Annuler</button>
         <button className="primary" onClick={save}>Enregistrer</button>

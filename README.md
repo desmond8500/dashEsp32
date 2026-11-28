@@ -12,6 +12,7 @@ Sous Linux, rendez l'AppImage exécutable (`chmod +x`) et ajoutez votre utilisat
 
 - **Installer une carte** : choisir le type de carte et le programme, saisir le Wi-Fi, brancher en USB, cliquer. L'application flashe le programme et configure le Wi-Fi. Les réglages peuvent être enregistrés en profils (mot de passe chiffré) pour les recharger en un clic.
 - **Appareils** : les cartes du réseau, leur état, leurs relais et boutons, les modules RS485 derrière une passerelle, les réglages et les mises à jour à distance.
+- **Home Assistant** : chaque module s'annonce tout seul par la découverte MQTT (relais, entrées, signal Wi-Fi, redémarrage). Voir le manuel, section 30-5.
 - **Moniteur série** : comme dans l'IDE Arduino.
 
 **Mises à jour sans réinstaller** (depuis la 0.4.0) : au démarrage, puis toutes les 6 heures ou avec le bouton « Mises à jour », l'application télécharge les derniers programmes des cartes depuis les releases GitHub. Elle télécharge aussi sa propre nouvelle version et propose de redémarrer pour l'installer. Les cartes déjà installées se mettent à jour par le Wi-Fi depuis l'onglet Appareils.

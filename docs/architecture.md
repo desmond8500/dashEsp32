@@ -92,6 +92,8 @@ Arborescence des topics, avec `site` = la maison et `device` = l'identifiant de 
 | `dash/{site}/{device}/node/{addr}/cmd` | hub → passerelle | commande vers un nœud RS485 |
 | `dash/{site}/{device}/config` | hub → carte | configuration (nom, polling, nœuds attendus) |
 | `dash/{site}/{device}/ota` | hub → carte | URL et somme de contrôle d'un nouveau firmware |
+| `homeassistant/{switch,binary_sensor,sensor,button}/{device}/{objet}/config` | carte → Home Assistant | découverte MQTT (retenu) : relais `out0…`, entrées `in0…`, `rssi`, `restart`. Désactivable par `{"ha":{"discovery":false}}` sur `config` |
+| `homeassistant/status` | Home Assistant → carte | `online` au démarrage de Home Assistant : la carte se réannonce |
 
 ## 5. Mise en service d'une carte
 
