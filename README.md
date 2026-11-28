@@ -10,7 +10,7 @@ Sous Linux, rendez l'AppImage exécutable (`chmod +x`) et ajoutez votre utilisat
 
 ## Ce que fait l'application
 
-- **Installer une carte** : choisir le type de carte et le programme, saisir le Wi-Fi, brancher en USB, cliquer. L'application flashe le programme et configure le Wi-Fi.
+- **Installer une carte** : choisir le type de carte et le programme, saisir le Wi-Fi, brancher en USB, cliquer. L'application flashe le programme et configure le Wi-Fi. Les réglages peuvent être enregistrés en profils (mot de passe chiffré) pour les recharger en un clic.
 - **Appareils** : les cartes du réseau, leur état, leurs relais et boutons, les modules RS485 derrière une passerelle, les réglages et les mises à jour à distance.
 - **Moniteur série** : comme dans l'IDE Arduino.
 

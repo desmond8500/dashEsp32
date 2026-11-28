@@ -5,7 +5,8 @@ import {
   OTA_PORT, ipFor, loadCatalog, localIps, missingFiles, readFirmware, startOtaServer
 } from './firmware'
 import { Updater } from './updater'
-import type { HubInfo, SerialPortChoice } from '../shared/types'
+import { deleteProfile, encryptionAvailable, listProfiles, saveProfile } from './profiles'
+import type { HubInfo, Profile, SerialPortChoice } from '../shared/types'
 
 const hub = new Hub()
 const updater = new Updater()
@@ -83,6 +84,9 @@ function setupIpc(): void {
     return url
   })
   ipcMain.handle('firmware:read', (_e, file: string) => readFirmware(file))
+  ipcMain.handle('profiles:list', () => ({ profiles: listProfiles(), encrypted: encryptionAvailable() }))
+  ipcMain.handle('profiles:save', (_e, p: Profile) => saveProfile(p))
+  ipcMain.handle('profiles:delete', (_e, id: string) => deleteProfile(id))
   ipcMain.handle('updates:status', () => updater.status)
   ipcMain.handle('updates:check', () => updater.checkAll())
   ipcMain.handle('updates:install', () => updater.installApp())

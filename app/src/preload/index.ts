@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Device, HubInfo, SerialPortChoice, UpdateStatus } from '../shared/types'
+import type { Device, HubInfo, Profile, SerialPortChoice, UpdateStatus } from '../shared/types'
 
 const api = {
   hubInfo: (): Promise<HubInfo> => ipcRenderer.invoke('hub:info'),
@@ -21,6 +21,9 @@ const api = {
     return () => ipcRenderer.removeListener('serial:choose', h)
   },
   chooseSerialPort: (portId: string): void => ipcRenderer.send('serial:chosen', portId),
+  listProfiles: (): Promise<{ profiles: Profile[]; encrypted: boolean }> => ipcRenderer.invoke('profiles:list'),
+  saveProfile: (p: Profile): Promise<Profile> => ipcRenderer.invoke('profiles:save', p),
+  deleteProfile: (id: string): Promise<void> => ipcRenderer.invoke('profiles:delete', id),
   updateStatus: (): Promise<UpdateStatus> => ipcRenderer.invoke('updates:status'),
   checkUpdates: (): Promise<void> => ipcRenderer.invoke('updates:check'),
   installAppUpdate: (): Promise<void> => ipcRenderer.invoke('updates:install'),

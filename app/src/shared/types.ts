@@ -106,3 +106,13 @@ export interface SerialPortChoice {
   vendorId?: string
   productId?: string
 }
+
+export interface Profile {
+  id: string
+  name: string // nom du profil, ex. « Maison - relais »
+  board: string
+  programId: string
+  ssid: string
+  pass: string
+  site: string
+}

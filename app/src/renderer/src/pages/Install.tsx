@@ -1,6 +1,6 @@
 // Installer une carte : flash du programme prédéfini puis configuration Wi-Fi par USB.
-import { useState } from 'react'
-import type { HubInfo } from '../../../shared/types'
+import { useEffect, useState } from 'react'
+import type { HubInfo, Profile } from '../../../shared/types'
 import { SerialSession, flash, isNativeUsb, pickPort, waitForPort } from '../lib/serial'
 
 type Phase = 'form' | 'flashing' | 'configuring' | 'done' | 'error'
@@ -21,6 +21,59 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
   const [error, setError] = useState('')
   const [deviceId, setDeviceId] = useState('')
   const [silent, setSilent] = useState(false) // aucune ligne reçue de la carte
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [encrypted, setEncrypted] = useState(true)
+  const [profileId, setProfileId] = useState('')
+  const [profileName, setProfileName] = useState('')
+  const [profileMsg, setProfileMsg] = useState('')
+
+  const reloadProfiles = async (): Promise<Profile[]> => {
+    const r = await window.dash.listProfiles()
+    setProfiles(r.profiles)
+    setEncrypted(r.encrypted)
+    return r.profiles
+  }
+
+  function applyProfile(p: Profile | undefined): void {
+    setProfileId(p?.id ?? '')
+    setProfileName(p?.name ?? '')
+    setProfileMsg('')
+    if (!p) return
+    if (boards.some((b) => b.id === p.board)) setBoard(p.board)
+    if (programs.some((x) => x.id === p.programId)) setProgramId(p.programId)
+    setSsid(p.ssid)
+    setPass(p.pass)
+    setSite(p.site || 'maison')
+    try { localStorage.setItem('lastProfile', p.id) } catch { /* stockage indisponible */ }
+  }
+
+  useEffect(() => {
+    void reloadProfiles().then((list) => {
+      let last: string | null = null
+      try { last = localStorage.getItem('lastProfile') } catch { /* stockage indisponible */ }
+      applyProfile(list.find((p) => p.id === last))
+    })
+  }, [])
+
+  async function saveCurrentProfile(): Promise<void> {
+    const pname = profileName.trim()
+    if (!pname) { setProfileMsg('Donnez un nom au profil'); return }
+    const current = profiles.find((p) => p.id === profileId)
+    const id = current && current.name === pname ? current.id : ''
+    const saved = await window.dash.saveProfile({ id, name: pname, board, programId, ssid, pass, site })
+    await reloadProfiles()
+    setProfileId(saved.id)
+    try { localStorage.setItem('lastProfile', saved.id) } catch { /* stockage indisponible */ }
+    setProfileMsg(`Profil « ${pname} » enregistré`)
+  }
+
+  async function deleteCurrentProfile(): Promise<void> {
+    if (!profileId) return
+    await window.dash.deleteProfile(profileId)
+    await reloadProfiles()
+    setProfileMsg('Profil supprimé')
+    setProfileId('')
+  }
 
   const program = programs.find((p) => p.id === programId)
   const build = program?.builds[board]
@@ -105,6 +158,29 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
 
   return (
     <div className="page install">
+      <section className="card">
+        <h2>Profil enregistré</h2>
+        <div className="toolbar wrap">
+          <select value={profileId} onChange={(e) => applyProfile(profiles.find((p) => p.id === e.target.value))} disabled={busy}>
+            <option value="">{profiles.length ? '— Choisir un profil —' : 'Aucun profil enregistré'}</option>
+            {profiles.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.ssid || 'sans Wi-Fi'})</option>)}
+          </select>
+          <input
+            value={profileName}
+            placeholder="Nom du profil, ex. Maison - relais"
+            onChange={(e) => setProfileName(e.target.value)}
+            disabled={busy}
+          />
+          <button className="secondary" onClick={saveCurrentProfile} disabled={busy}>Enregistrer</button>
+          {profileId && <button className="secondary" onClick={deleteCurrentProfile} disabled={busy}>Supprimer</button>}
+        </div>
+        <p className="muted small">
+          Un profil retient la carte, le programme, le Wi-Fi (nom et mot de passe) et le site, pour les recharger en un clic.
+          {encrypted ? ' Le mot de passe est chiffré par le système.' : ' Attention : ce système ne permet pas de chiffrer le mot de passe, il est enregistré sans chiffrement sur ce PC.'}
+        </p>
+        {profileMsg && <p className="muted small">{profileMsg}</p>}
+      </section>
+
       <section className="card">
         <h2>1. La carte</h2>
         <div className="grid2">
