@@ -76,11 +76,29 @@ jobs:
           pattern: firmware-*
           merge-multiple: true
           path: app/resources/firmware
+      - name: Vérifier les firmwares intégrés
+        shell: bash
+        run: |
+          ls -la resources/firmware
+          for f in $(node -e "const c=require('./resources/firmware/catalog.json');for(const p of c.programs)for(const b of Object.values(p.builds))console.log(b.flash+'\n'+b.ota)" | sort -u); do
+            test -s "resources/firmware/$f" || { echo "Manquant : $f"; exit 1; }
+          done
       - run: npm ci
       - run: npm run typecheck
       - run: npm run dist:${{ matrix.target }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test de démarrage (Linux)
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libfuse2 > /dev/null
+          ls dist/linux-unpacked/resources/firmware
+          set +e
+          xvfb-run -a timeout 20 dist/linux-unpacked/dashesp32 --no-sandbox > run.log 2>&1
+          code=$?
+          cat run.log
+          # 124 = toujours en marche après 20 s, donc pas de plantage au démarrage
+          test $code -eq 124
       - uses: actions/upload-artifact@v4
         with:
           name: DashEsp32-${{ matrix.target }}
