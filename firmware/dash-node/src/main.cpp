@@ -57,7 +57,6 @@ static String resetReason() {
     case ESP_RST_WDT: return "watchdog";
     case ESP_RST_BROWNOUT: return "tension trop basse";
     case ESP_RST_DEEPSLEEP: return "veille";
-    case ESP_RST_USB: return "USB";
     default: return "inconnu";
   }
 }
