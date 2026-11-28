@@ -1,10 +1,12 @@
 // Moniteur série, comme dans l'IDE Arduino.
 import { useEffect, useRef, useState } from 'react'
 import { SerialSession, pickPort } from '../lib/serial'
+import type { HubInfo } from '../../../shared/types'
+import Diagnose from '../Diagnose'
 
 const BAUDS = [9600, 19200, 57600, 74880, 115200, 230400, 460800]
 
-export default function Monitor() {
+export default function Monitor({ hub }: { hub?: HubInfo }) {
   const [session, setSession] = useState<SerialSession | null>(null)
   const [baud, setBaud] = useState(115200)
   const [lines, setLines] = useState<string[]>([])
@@ -63,6 +65,7 @@ export default function Monitor() {
         </button>
         {error && <span className="err">{error}</span>}
       </div>
+      {session && hub && <Diagnose session={session} hub={hub} />}
       <pre className="log big" ref={logRef}>{lines.join('\n')}</pre>
       <div className="toolbar">
         <input

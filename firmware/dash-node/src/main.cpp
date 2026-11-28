@@ -356,6 +356,52 @@ static void serialReply(JsonDocument &doc) {
   Con.println();
 }
 
+// Teste une connexion TCP : "ok", "refused" (le PC répond mais rien n'écoute),
+// "timeout" (paquets bloqués : pare-feu, isolation Wi-Fi, mauvais réseau).
+static const char *tcpTest(const IPAddress &ip, uint16_t port) {
+  WiFiClient c;
+  uint32_t t0 = millis();
+#if defined(ESP8266)
+  c.setTimeout(4000);
+  bool ok = c.connect(ip, port);
+#else
+  bool ok = c.connect(ip, port, 4000);
+#endif
+  uint32_t dt = millis() - t0;
+  c.stop();
+  if (ok) return "ok";
+  return dt < 1500 ? "refused" : "timeout";
+}
+
+// Diagnostic de la connexion au hub, envoyé à l'application par USB.
+static void runDiag(JsonDocument &out) {
+  bool wifi = WiFi.status() == WL_CONNECTED;
+  out["fw"] = DASH_FW_VERSION;
+  out["portal"] = wm.getConfigPortalActive();
+  out["wifi"] = wifi;
+  out["ssid"] = WiFi.SSID();
+  out["ip"] = WiFi.localIP().toString();
+  out["mask"] = WiFi.subnetMask().toString();
+  out["gateway"] = WiFi.gatewayIP().toString();
+  out["rssi"] = WiFi.RSSI();
+  out["host"] = cfg.mqttHost;
+  out["port"] = cfg.mqttPort;
+  out["mqtt"] = mqtt.connected();
+  out["mqttState"] = mqtt.state();
+  if (!wifi) return;
+  IPAddress host;
+  if (cfg.mqttHost.length() && host.fromString(cfg.mqttHost)) {
+    uint32_t m = (uint32_t)WiFi.subnetMask();
+    out["sameSubnet"] = ((uint32_t)host & m) == ((uint32_t)WiFi.localIP() & m);
+    out["tcpMqtt"] = mqtt.connected() ? "ok" : tcpTest(host, cfg.mqttPort);
+    out["tcpOta"] = tcpTest(host, 8070);
+  }
+  if (!netReady) return;  // mDNS pas encore démarré
+  int n = MDNS.queryService("dashhub", "tcp");
+  JsonArray hubs = out["mdns"].to<JsonArray>();
+  for (int i = 0; i < n && i < 4; i++) hubs.add(MDNS.IP(i).toString() + ":" + String(MDNS.port(i)));
+}
+
 static void handleSerialCommand(const String &line) {
   JsonDocument in;
   JsonDocument out;
@@ -384,6 +430,9 @@ static void handleSerialCommand(const String &line) {
     }
     delay(300);
     ESP.restart();
+  } else if (cmd == "diag") {
+    runDiag(out);
+    serialReply(out);
   } else if (cmd == "reset") {
     out["ok"] = true;
     serialReply(out);

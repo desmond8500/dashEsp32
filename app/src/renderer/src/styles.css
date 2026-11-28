@@ -71,3 +71,7 @@ button.secondary { background: transparent; }
 .banner { display: flex; gap: 12px; align-items: center; padding: 8px 20px; background: var(--on); border-bottom: 1px solid var(--border); font-size: 13px; }
 .banner.warn { background: #fff4e0; color: #6b4400; }
 @media (prefers-color-scheme: dark) { .banner.warn { background: #3a2c12; color: #f3d9a4; } }
+.finding { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.finding.good { color: var(--ok); }
+.finding.bad { color: var(--err); }
+.diag .toolbar { margin-bottom: 6px; }

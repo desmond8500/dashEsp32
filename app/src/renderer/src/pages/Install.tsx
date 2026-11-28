@@ -269,6 +269,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
               </p>
             )}
             <button className="secondary" onClick={retryConfig}>Réessayer la configuration</button>
+            <p className="muted small">Si la carte est configurée mais affiche « Hub absent », utilisez le bouton « Diagnostiquer » de l'onglet Moniteur série.</p>
           </div>
         )}
         {logs.length > 0 && <pre className="log">{logs.join('\n')}</pre>}

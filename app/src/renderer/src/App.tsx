@@ -118,7 +118,7 @@ export default function App() {
           <Devices devices={list} hub={hub} onInstall={() => setTab('install')} />
         )}
         {hub && tab === 'install' && <Install hub={hub} onDone={() => setTab('devices')} />}
-        {tab === 'monitor' && <Monitor />}
+        {tab === 'monitor' && <Monitor hub={hub} />}
       </main>
       <PortPicker />
     </div>

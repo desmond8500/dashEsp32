@@ -1,5 +1,5 @@
 {
-  "version": "0.4.3",
+  "version": "0.4.4",
   "boards": [
     {
       "id": "esp8266",
@@ -19,7 +19,7 @@
       "id": "dash-node",
       "name": "Module de base",
       "description": "Wi-Fi, MQTT, relais et boutons, mises à jour à distance. Passerelle RS485 sur ESP32.",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "builds": {
         "esp8266": {
           "flash": "dash-node-esp8266.bin",
