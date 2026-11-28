@@ -42,4 +42,4 @@ docs/
 
 - Firmware : PlatformIO dans `firmware/dash-node`.
 - Application : `cd app && npm install && npm run dev`. Copiez les `.bin` des artefacts de la CI dans `app/resources/firmware` pour tester le flash.
-- Publier une version : `git tag v0.2.0 && git push --tags`. La CI construit les installateurs et crée la release.
+- Publier une version : créer une release `vX.Y.Z` sur GitHub (ou pousser le tag). La CI construit les installateurs et les ajoute à la release.
