@@ -1,6 +1,6 @@
 # Chapitre 50 — Dépannage
 
-`MMS-DASH · Rév. 7 · 28/11/2026 · Applicabilité 0.6.2`
+`MMS-DASH · Rév. 8 · 28/11/2026 · Applicabilité 0.6.2`
 
 Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérifier après chacune. Ne passer à l'action suivante que si le symptôme persiste.
 
@@ -109,10 +109,10 @@ Pour toute anomalie non résolue, noter : date, version de l'application et du p
 
 | Cause probable | Action |
 |---|---|
-| En-tête « Home Assistant non connecté » | Home Assistant n'est pas relié au serveur de l'application : 30-5-1 |
+| ▌R En-tête « Home Assistant non connecté » | Intégration MQTT absente de Home Assistant, ou reliée à Mosquitto au lieu de l'application : 30-5-1 étapes 2 à 5. Retour terrain du 28/11/2026 : cause réelle des modules « annoncée » mais absents de Home Assistant |
 | Programme de la carte antérieur à 0.6.0 (fiche : « non pris en charge par ce programme ») | Mettre la carte à jour (40-3-1). Retour terrain du 28/11/2026 : seul le DevKit, installé directement en 0.6.0, apparaissait |
 | Fiche « pas encore annoncée » après 1 minute, moniteur série « Home Assistant : échec de l'annonce … » | Redémarrer la carte. Si le message revient, faire un compte rendu (50-9) |
-| L'intégration MQTT de Home Assistant vise un autre serveur | Refaire 30-5-1 étape 3 avec l'adresse affichée dans « Serveur : *IP* » |
+| ▌R L'intégration MQTT de Home Assistant vise un autre serveur | Refaire 30-5-1 étape 4 avec l'adresse affichée dans « Serveur : *IP* » |
 | Application DashEsp32 fermée ou PC éteint (entités « Indisponible ») | Démarrer l'application sur le PC hub (30-5 AVERTISSEMENT) |
 | Home Assistant n'atteint pas le port 1883 du PC | Pare-feu Windows : 10-3-1 |
 | Option décochée dans « Réglages » | 30-5-2 |
