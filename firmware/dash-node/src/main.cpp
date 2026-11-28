@@ -220,8 +220,37 @@ static void onMessage(char *t, byte *payload, unsigned int len) {
   }
 }
 
+// Cherche l'application DashEsp32 sur le réseau local (annonce mDNS _dashhub._tcp).
+// Utile si l'adresse du PC a changé ou si une mauvaise adresse a été saisie.
+static uint8_t mqttFails = 0;
+static uint32_t lastDiscovery = 0;
+
+static bool discoverHub() {
+  if (lastDiscovery && millis() - lastDiscovery < 60000) return false;
+  lastDiscovery = millis();
+  Con.println("Recherche du hub sur le réseau (mDNS)...");
+  int n = MDNS.queryService("dashhub", "tcp");
+  if (n <= 0) {
+    Con.println("Hub introuvable");
+    return false;
+  }
+  String ip = MDNS.IP(0).toString();
+  uint16_t port = MDNS.port(0);
+  if (ip == cfg.mqttHost && port == cfg.mqttPort) return false;
+  Con.printf("Hub trouvé : %s:%u\n", ip.c_str(), port);
+  cfg.mqttHost = ip;
+  cfg.mqttPort = port;
+  configSave(cfg);
+  mqtt.setServer(cfg.mqttHost.c_str(), cfg.mqttPort);
+  return true;
+}
+
 static void ensureMqtt() {
-  if (mqtt.connected() || cfg.mqttHost.isEmpty()) return;
+  if (mqtt.connected()) return;
+  if (cfg.mqttHost.isEmpty()) {
+    discoverHub();
+    if (cfg.mqttHost.isEmpty()) return;
+  }
   if (lastMqttTry && millis() - lastMqttTry < 5000) return;
   lastMqttTry = millis();
   String will = topic("status");
@@ -230,9 +259,14 @@ static void ensureMqtt() {
                                will.c_str(), 1, true, "offline")
                 : mqtt.connect(deviceId.c_str(), will.c_str(), 1, true, "offline");
   if (!ok) {
-    Con.printf("MQTT: échec (%d)\n", mqtt.state());
+    Con.printf("MQTT: échec (%d) vers %s:%u\n", mqtt.state(), cfg.mqttHost.c_str(), cfg.mqttPort);
+    if (++mqttFails >= 3 && discoverHub()) {
+      mqttFails = 0;
+      lastMqttTry = 0;  // nouvelle adresse : on réessaie tout de suite
+    }
     return;
   }
+  mqttFails = 0;
   Con.println("MQTT: connecté");
   mqtt.publish(will.c_str(), "online", true);
   mqtt.subscribe(topic("cmd").c_str());
@@ -423,7 +457,7 @@ static void fillScreen(ui::Model &m) {
   else if (m.wifiOk) m.wifi = "Wi-Fi " + WiFi.localIP().toString();
   else m.wifi = "Wi-Fi deconnecte";
   m.hubOk = mqtt.connected();
-  if (cfg.mqttHost.isEmpty()) m.hub = "Hub non configure";
+  if (cfg.mqttHost.isEmpty()) m.hub = "Recherche du hub...";
   else m.hub = (m.hubOk ? "Hub " : "Hub absent ") + cfg.mqttHost;
   for (size_t i = 0; i < outputs.size(); i++) {
     ui::Item it;
@@ -475,7 +509,9 @@ void setup() {
   configLoad(cfg);
 
   // Bouton maintenu au démarrage = portail forcé
-  bool forcePortal = digitalRead(DASH_RESET_PIN) == LOW || cfg.mqttHost.isEmpty();
+  // Portail forcé seulement si le bouton est maintenu ; sans Wi-Fi mémorisé,
+  // autoConnect l'ouvre de lui-même. L'adresse du hub peut être trouvée en mDNS.
+  bool forcePortal = digitalRead(DASH_RESET_PIN) == LOW;
   base = "dash/" + cfg.site + "/" + deviceId;
   setupPins();
   if (lastBootCrashed()) crashCount = crashCount < 100 ? crashCount + 1 : 100;

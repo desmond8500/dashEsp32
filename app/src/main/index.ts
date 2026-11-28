@@ -5,6 +5,7 @@ import {
   OTA_PORT, ipFor, loadCatalog, localIps, missingFiles, readFirmware, startOtaServer
 } from './firmware'
 import { Updater } from './updater'
+import { advertiseHub, fixFirewall, localIpDetails, networkStatus, stopAdvertising } from './network'
 import { deleteProfile, encryptionAvailable, listProfiles, saveProfile } from './profiles'
 import type { HubInfo, Profile, SerialPortChoice } from '../shared/types'
 
@@ -60,6 +61,7 @@ function setupIpc(): void {
     const catalog = loadCatalog()
     return {
       ips: localIps(),
+      ipDetails: localIpDetails(),
       mqttPort: MQTT_PORT,
       otaPort: OTA_PORT,
       brokerError: hub.error,
@@ -84,6 +86,8 @@ function setupIpc(): void {
     return url
   })
   ipcMain.handle('firmware:read', (_e, file: string) => readFirmware(file))
+  ipcMain.handle('network:status', () => networkStatus())
+  ipcMain.handle('network:fixFirewall', () => fixFirewall())
   ipcMain.handle('profiles:list', () => ({ profiles: listProfiles(), encrypted: encryptionAvailable() }))
   ipcMain.handle('profiles:save', (_e, p: Profile) => saveProfile(p))
   ipcMain.handle('profiles:delete', (_e, id: string) => deleteProfile(id))
@@ -96,6 +100,7 @@ app.whenReady().then(async () => {
   setupSerial()
   setupIpc()
   await hub.start()
+  if (!hub.error) advertiseHub(MQTT_PORT)
   startOtaServer()
   hub.on('update', (d) => win?.webContents.send('devices:update', d))
   updater.on('changed', (st) => win?.webContents.send('updates:changed', st))
@@ -108,5 +113,6 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => {
   hub.stop()
+  stopAdvertising()
   if (process.platform !== 'darwin') app.quit()
 })

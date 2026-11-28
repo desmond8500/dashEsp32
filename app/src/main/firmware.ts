@@ -4,7 +4,6 @@ import { existsSync, readFileSync, createReadStream } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import http from 'node:http'
 import { join, basename } from 'node:path'
-import os from 'node:os'
 import type { Catalog } from '../shared/types'
 
 export const OTA_PORT = 8070
@@ -124,13 +123,8 @@ export function startOtaServer(): http.Server {
   return server
 }
 
-// Adresses IPv4 locales du PC (les cartes s'y connectent).
-export function localIps(): string[] {
-  const out: string[] = []
-  for (const list of Object.values(os.networkInterfaces()))
-    for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal) out.push(a.address)
-  return out
-}
+export { localIps } from './network'
+import { localIps } from './network'
 
 // Choisit l'IP du PC dans le même sous-réseau /24 que la carte.
 export function ipFor(deviceIp: string | undefined): string {

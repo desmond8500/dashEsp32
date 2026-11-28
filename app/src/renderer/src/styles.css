@@ -69,3 +69,5 @@ button.secondary { background: transparent; }
 .updates { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; }
 .small-btn { padding: 3px 10px; font-size: 12px; }
 .banner { display: flex; gap: 12px; align-items: center; padding: 8px 20px; background: var(--on); border-bottom: 1px solid var(--border); font-size: 13px; }
+.banner.warn { background: #fff4e0; color: #6b4400; }
+@media (prefers-color-scheme: dark) { .banner.warn { background: #3a2c12; color: #f3d9a4; } }

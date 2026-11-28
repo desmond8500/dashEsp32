@@ -92,6 +92,7 @@ export interface UpdateStatus {
 
 export interface HubInfo {
   ips: string[]
+  ipDetails: LocalIp[]
   mqttPort: number
   otaPort: number
   brokerError?: string
@@ -115,4 +116,16 @@ export interface Profile {
   ssid: string
   pass: string
   site: string
+}
+
+export interface LocalIp {
+  address: string
+  iface: string // nom de la carte réseau
+  virtual: boolean
+}
+
+export interface NetworkStatus {
+  platform: string
+  firewallOk: boolean | null // null = sans objet (pas Windows)
+  ips: LocalIp[]
 }

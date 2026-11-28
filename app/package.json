@@ -1,7 +1,7 @@
 {
   "name": "dashesp32",
   "productName": "DashEsp32",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Configurer, flasher et piloter les modules domotiques DashEsp32",
   "main": "./out/main/index.js",
   "author": "Desmond",
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "aedes": "^1.2.0",
+    "bonjour-service": "^1.4.4",
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {

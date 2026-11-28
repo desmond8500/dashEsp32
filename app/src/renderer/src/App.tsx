@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Device, HubInfo, UpdateStatus } from '../../shared/types'
+import type { Device, HubInfo, NetworkStatus, UpdateStatus } from '../../shared/types'
 import PortPicker from './PortPicker'
 import Devices from './pages/Devices'
 import Install from './pages/Install'
@@ -12,6 +12,19 @@ export default function App() {
   const [hub, setHub] = useState<HubInfo>()
   const [devices, setDevices] = useState<Record<string, Device>>({})
   const [updates, setUpdates] = useState<UpdateStatus>()
+  const [net, setNet] = useState<NetworkStatus>()
+  const [fwMsg, setFwMsg] = useState('')
+
+  useEffect(() => {
+    void window.dash.networkStatus().then(setNet)
+  }, [])
+
+  async function allowFirewall(): Promise<void> {
+    setFwMsg('Confirmez la demande de Windows…')
+    const ok = await window.dash.fixFirewall()
+    setFwMsg(ok ? '' : "Le pare-feu n'a pas été modifié (demande refusée ?). Réessayez.")
+    setNet(await window.dash.networkStatus())
+  }
 
   useEffect(() => {
     void window.dash.hubInfo().then(setHub)
@@ -81,6 +94,13 @@ export default function App() {
           </button>
         </div>
       </header>
+      {net?.firewallOk === false && (
+        <div className="banner warn">
+          Le pare-feu Windows peut empêcher les cartes de joindre ce PC (« Hub absent » sur l'écran).
+          <button className="primary small-btn" onClick={allowFirewall}>Autoriser DashEsp32 dans le pare-feu</button>
+          {fwMsg && <span className="small">{fwMsg}</span>}
+        </div>
+      )}
       {appUp?.state === 'downloading' && (
         <div className="banner">Téléchargement de la nouvelle version de l'application ({appUp.progress ?? 0} %)…</div>
       )}

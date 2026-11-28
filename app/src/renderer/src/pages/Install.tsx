@@ -220,8 +220,15 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
           <label>
             Adresse de ce PC (vue par la carte)
             <select value={host} onChange={(e) => setHost(e.target.value)} disabled={busy}>
-              {hub.ips.map((ip) => <option key={ip}>{ip}</option>)}
+              {hub.ipDetails.map((ip) => (
+                <option key={ip.address} value={ip.address}>
+                  {ip.address} ({ip.iface}{ip.virtual ? ', virtuelle' : ''})
+                </option>
+              ))}
             </select>
+            {hub.ipDetails.find((i) => i.address === host)?.virtual && (
+              <span className="err">Carte réseau virtuelle : les cartes ne pourront pas joindre cette adresse.</span>
+            )}
           </label>
         </div>
       </section>
