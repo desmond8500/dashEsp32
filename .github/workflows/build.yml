@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        env: [esp8266, jc3248w535]
+        env: [esp8266, jc3248w535, esp32devkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -53,7 +53,12 @@ jobs:
           B=firmware/dash-node/.pio/build/${{ matrix.env }}
           mkdir -p out
           cp $B/firmware.bin out/dash-node-${{ matrix.env }}.bin
-          if [ "${{ matrix.env }}" != "esp8266" ]; then
+          case "${{ matrix.env }}" in
+            jc3248w535)  CHIP=esp32s3; SIZE=16MB; FREQ=80m; BOOT_OFS=0x0 ;;
+            esp32devkit) CHIP=esp32;   SIZE=4MB;  FREQ=40m; BOOT_OFS=0x1000 ;;
+            *)           CHIP= ;;
+          esac
+          if [ -n "$CHIP" ]; then
             # Image complète pour le flash USB à l'adresse 0, avec les mêmes images que
             # « pio run -t upload » (bootloader, partitions, boot_app0) + l'application.
             # En-tête en DIO comme l'IDE Arduino : le bootloader passe ensuite en QIO.
@@ -61,10 +66,10 @@ jobs:
             pio project metadata -d firmware/dash-node -e ${{ matrix.env }} --json-output > meta.json
             IMAGES=$(python -c "import json;m=json.load(open('meta.json'))['${{ matrix.env }}'];print(' '.join(f\"{i['offset']} {i['path']}\" for i in m['extra']['flash_images']))")
             echo "Images : $IMAGES 0x10000 firmware.bin"
-            python -m esptool --chip esp32s3 merge_bin -o out/dash-node-${{ matrix.env }}-merged.bin \
-              --flash_mode dio --flash_freq 80m --flash_size 16MB \
+            python -m esptool --chip $CHIP merge_bin -o out/dash-node-${{ matrix.env }}-merged.bin \
+              --flash_mode dio --flash_freq $FREQ --flash_size $SIZE \
               $IMAGES 0x10000 $B/firmware.bin
-            python -c "d=open('out/dash-node-${{ matrix.env }}-merged.bin','rb').read(4);print('En-tête : magic=%02x mode=%d taille/fréq=%02x'%(d[0],d[2],d[3]));assert d[0]==0xe9 and d[2]==2"
+            python -c "o=int('$BOOT_OFS',16);d=open('out/dash-node-${{ matrix.env }}-merged.bin','rb').read()[o:o+4];print('En-tête bootloader : magic=%02x mode=%d taille/fréq=%02x'%(d[0],d[2],d[3]));assert d[0]==0xe9 and d[2]==2"
           fi
           ls -la out
       - uses: actions/upload-artifact@v4

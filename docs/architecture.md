@@ -41,6 +41,7 @@ Principe : **tout ce qui a une adresse IP parle MQTT au hub**. Les Arduino, qui 
 |---|---|---|---|
 | Passerelle + panneau tactile | **JC3248W535** (ESP32-S3, écran tactile 3,5", 16 Mo flash, 8 Mo PSRAM) | Wi-Fi + RS485 maître | Panneau mural qui pilote aussi le bus. L'écran viendra plus tard |
 | Module autonome Wi-Fi | **ESP-12F, ESP8266MOD** (ESP8266) | Wi-Fi seul | Relais, capteurs, prises. Pas de passerelle RS485 : peu de RAM, un seul vrai port série |
+| Module Wi-Fi ou passerelle RS485 | **ESP32 DevKit V1** (ESP32-WROOM-32, 4 Mo) | Wi-Fi + RS485 maître (GPIO16/17) | Ajoutée en 0.5.0 |
 | Passerelle Ethernet (plus tard) | ESP32 avec PHY intégré (WT32-ETH01, Olimex ESP32-POE) ou ESP32 + W5500 | Ethernet + RS485 maître | Plus fiable pour le tableau électrique |
 | Nœud bus | Arduino Nano, Pro Mini | RS485 esclave | Relais, entrées, capteurs, variateurs |
 

@@ -1,6 +1,6 @@
 # dash-node : firmware de base
 
-Firmware commun aux modules DashEsp32, pour l'ESP8266 (ESP-12F, ESP8266MOD) et l'ESP32-S3 (JC3248W535).
+Firmware commun aux modules DashEsp32, pour l'ESP8266 (ESP-12F, ESP8266MOD), l'ESP32 (DevKit V1, ESP32-WROOM-32) et l'ESP32-S3 (JC3248W535).
 
 ## Ce qu'il fait
 
@@ -21,6 +21,7 @@ Avec [PlatformIO](https://platformio.org/) (extension VS Code ou ligne de comman
 ```
 pio run -e esp8266 -t upload        # ESP-12F / ESP8266MOD
 pio run -e jc3248w535 -t upload     # JC3248W535
+pio run -e esp32devkit -t upload    # ESP32 DevKit V1 (RS485 : RX2 = GPIO16, TX2 = GPIO17)
 pio device monitor
 ```
 

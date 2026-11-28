@@ -1,6 +1,6 @@
 # Chapitre 01 — Description du système
 
-`MMS-DASH · Rév. 1 · 28/11/2026 · Applicabilité 0.4.5`
+`MMS-DASH · Rév. 2 · 28/11/2026 · Applicabilité 0.5.0`
 
 ## 01-1 Vue d'ensemble
 
@@ -26,17 +26,18 @@
 |---|---|---|---|---|
 | JC3248W535 | ESP32-S3, 16 Mo flash, 8 Mo PSRAM, écran tactile 3,5" | Passerelle RS485 + panneau mural | USB natif de l'ESP32-S3 | [20](20-jc3248w535.md) |
 | ESP-12F, ESP8266MOD | ESP8266, 4 Mo flash | Module Wi-Fi autonome (relais, boutons) | Adaptateur USB-série 3,3 V | [21](21-esp8266.md) |
+| ▌R ESP32 DevKit V1 | ESP32 (ESP32-WROOM-32), 4 Mo flash | Module Wi-Fi autonome ou passerelle RS485 | Puce USB-série intégrée (CP2102 / CH340) | [24](24-esp32-devkit.md) |
 | WT32-ETH01 | ESP32 + Ethernet | Passerelle Ethernet (prévu) | Adaptateur USB-série | [22](22-wt32-eth01.md) (réservé) |
 | Arduino Nano / Pro Mini | ATmega328P | Nœud sur le bus RS485 (prévu) | USB / adaptateur | [23](23-arduino-rs485.md) (réservé) |
 
 ## 01-3 Programme des cartes
 
-Un seul programme pour l'instant : **« Module de base »** (dash-node), version 0.4.5. Il fournit :
+▌R Un seul programme pour l'instant : **« Module de base »** (dash-node), version 0.5.0. Il fournit :
 
 - connexion Wi-Fi et MQTT, annonce mDNS ;
 - sorties (relais) et entrées (boutons) sur les broches déclarées dans les réglages ;
 - mises à jour OTA depuis l'application ;
-- passerelle RS485 maître Modbus (ESP32-S3 seulement) ;
+- ▌R passerelle RS485 maître Modbus (ESP32-S3 et ESP32 DevKit) ;
 - écran tactile (JC3248W535) : nom, état Wi-Fi, état du hub, un bouton par relais ;
 - configuration par USB depuis l'application, et portail Wi-Fi de secours.
 

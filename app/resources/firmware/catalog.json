@@ -1,5 +1,5 @@
 {
-  "version": "0.4.5",
+  "version": "0.5.0",
   "boards": [
     {
       "id": "esp8266",
@@ -12,6 +12,12 @@
       "name": "JC3248W535 (ESP32-S3, écran 3,5\")",
       "chip": "ESP32-S3",
       "rs485": true
+    },
+    {
+      "id": "esp32devkit",
+      "name": "ESP32 DevKit V1 (ESP32-WROOM-32)",
+      "chip": "ESP32",
+      "rs485": true
     }
   ],
   "programs": [
@@ -19,7 +25,7 @@
       "id": "dash-node",
       "name": "Module de base",
       "description": "Wi-Fi, MQTT, relais et boutons, mises à jour à distance. Passerelle RS485 sur ESP32.",
-      "version": "0.4.5",
+      "version": "0.5.0",
       "builds": {
         "esp8266": {
           "flash": "dash-node-esp8266.bin",
@@ -28,6 +34,10 @@
         "jc3248w535": {
           "flash": "dash-node-jc3248w535-merged.bin",
           "ota": "dash-node-jc3248w535.bin"
+        },
+        "esp32devkit": {
+          "flash": "dash-node-esp32devkit-merged.bin",
+          "ota": "dash-node-esp32devkit.bin"
         }
       }
     }
