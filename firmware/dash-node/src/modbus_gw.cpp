@@ -8,6 +8,7 @@ void setNodes(const std::vector<uint8_t> &, uint32_t) {}
 void loop() {}
 bool command(uint8_t, JsonObjectConst) { return false; }
 bool enabled() { return false; }
+void forEachNode(NodeVisitor) {}
 }  // namespace gw
 
 #else
@@ -158,6 +159,10 @@ bool command(uint8_t addr, JsonObjectConst cmd) {
 }
 
 bool enabled() { return true; }
+
+void forEachNode(NodeVisitor v) {
+  for (auto &n : nodes) v(n.addr, n.online, n.coils, N_COILS);
+}
 
 void loop() {
   mb.task();

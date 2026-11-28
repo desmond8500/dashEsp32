@@ -49,10 +49,25 @@ export class SerialSession {
 
   constructor(readonly port: SerialPort) {}
 
+  linesReceived = 0
+
   async open(baudRate = 115200): Promise<void> {
     if (!this.port.readable) await this.port.open({ baudRate })
     this.closed = false
     void this.readLoop()
+  }
+
+  // Port USB natif de l'ESP32-S3/C3 : un reset fait disparaître le port.
+  isNativeUsb(): boolean {
+    return this.port.getInfo().usbVendorId === 0x303a
+  }
+
+  // Redémarre la carte en mode normal par les lignes DTR/RTS (circuit d'auto-reset
+  // des cartes de développement). Sans effet sur un module nu.
+  async resetToRun(): Promise<void> {
+    await this.port.setSignals({ dataTerminalReady: false, requestToSend: true })
+    await new Promise((r) => setTimeout(r, 120))
+    await this.port.setSignals({ dataTerminalReady: false, requestToSend: false })
   }
 
   onLine(cb: (line: string) => void): () => void {
@@ -73,6 +88,7 @@ export class SerialSession {
           while ((i = this.buffer.search(/\r?\n/)) >= 0) {
             const line = this.buffer.slice(0, i)
             this.buffer = this.buffer.slice(i + (this.buffer[i] === '\r' ? 2 : 1))
+            this.linesReceived++
             this.listeners.forEach((l) => l(line))
           }
         }
@@ -100,7 +116,7 @@ export class SerialSession {
   }
 
   // Envoie une commande JSON au firmware et attend sa réponse "DASH {...}".
-  async command(cmd: Record<string, unknown>, timeoutMs = 12000): Promise<Record<string, unknown>> {
+  async command(cmd: Record<string, unknown>, timeoutMs = 30000): Promise<Record<string, unknown>> {
     const line = JSON.stringify(cmd) + '\n'
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { stop(); clearInterval(retry); reject(new Error('La carte ne répond pas')) }, timeoutMs)

@@ -24,6 +24,7 @@ using WebServerT = WebServer;
 #endif
 
 #include "config.h"
+#include "display.h"
 #include "modbus_gw.h"
 
 #ifndef DASH_RESET_PIN
@@ -92,6 +93,7 @@ static void fillInfo(JsonDocument &doc) {
   doc["rssi"] = WiFi.RSSI();
   doc["link"] = "wifi";
   doc["rs485"] = gw::enabled();
+  doc["display"] = ui::enabled();
   doc["outputs"] = cfg.outputs.size();
   doc["inputs"] = cfg.inputs.size();
   JsonArray n = doc["nodes"].to<JsonArray>();
@@ -204,6 +206,7 @@ static void ensureMqtt() {
 // ---------- Wi-Fi et portail (non bloquant) ----------
 
 static WiFiManager wm;
+static String apName;  // point d'accès du portail
 static WiFiManagerParameter *pSite, *pHost, *pPort, *pUser, *pPass;
 static bool netReady = false;  // HTTP + mDNS démarrés
 
@@ -224,11 +227,12 @@ static void startWifi(bool forcePortal) {
   wm.setSaveParamsCallback([] { saveRequested = true; });
   wm.setSaveConfigCallback([] { saveRequested = true; });
   wm.setConfigPortalBlocking(false);  // la liaison USB reste disponible pendant le portail
+  wm.setConnectTimeout(15);           // ne bloque pas longtemps si le Wi-Fi mémorisé est absent
   wm.setHostname(deviceId.c_str());
 
-  String ap = "DashEsp32-" + deviceId.substring(5);
-  if (forcePortal) wm.startConfigPortal(ap.c_str());
-  else wm.autoConnect(ap.c_str());
+  apName = "DashEsp32-" + deviceId.substring(5);
+  if (forcePortal) wm.startConfigPortal(apName.c_str());
+  else wm.autoConnect(apName.c_str());
 }
 
 static void wifiLoop() {
@@ -367,6 +371,52 @@ static void scanInputs() {
   }
 }
 
+// ---------- écran (JC3248W535) ----------
+
+static const size_t SCREEN_COILS_PER_NODE = 4;
+
+static void fillScreen(ui::Model &m) {
+  m.title = cfg.name.length() ? cfg.name : deviceId;
+  bool portal = wm.getConfigPortalActive();
+  m.wifiOk = WiFi.status() == WL_CONNECTED && !portal;
+  if (portal) m.wifi = "Portail " + apName;
+  else if (m.wifiOk) m.wifi = "Wi-Fi " + WiFi.localIP().toString();
+  else m.wifi = "Wi-Fi deconnecte";
+  m.hubOk = mqtt.connected();
+  if (cfg.mqttHost.isEmpty()) m.hub = "Hub non configure";
+  else m.hub = (m.hubOk ? "Hub " : "Hub absent ") + cfg.mqttHost;
+  for (size_t i = 0; i < outputs.size(); i++) {
+    ui::Item it;
+    it.label = "Sortie " + String(i + 1);
+    it.on = outputs[i];
+    it.index = i;
+    m.items.push_back(it);
+  }
+  gw::forEachNode([&](uint8_t addr, bool online, const bool *coils, size_t n) {
+    for (size_t i = 0; i < n && i < SCREEN_COILS_PER_NODE; i++) {
+      ui::Item it;
+      it.label = "N" + String(addr) + " R" + String(i + 1);
+      it.on = coils[i];
+      it.enabled = online;
+      it.node = addr;
+      it.index = i;
+      m.items.push_back(it);
+    }
+  });
+  m.footer = deviceId + "  v" + DASH_FW_VERSION;
+}
+
+static void onScreenToggle(const ui::Item &it) {
+  if (it.node == 0) {
+    writeOutput(it.index, !it.on);
+  } else {
+    JsonDocument cmd;
+    cmd["coil"] = 10 + it.index;
+    cmd["value"] = !it.on;
+    gw::command(it.node, cmd.as<JsonObjectConst>());
+  }
+}
+
 // ---------- setup / loop ----------
 
 void setup() {
@@ -387,8 +437,9 @@ void setup() {
   // Bouton maintenu au démarrage = portail forcé
   bool forcePortal = digitalRead(DASH_RESET_PIN) == LOW || cfg.mqttHost.isEmpty();
   base = "dash/" + cfg.site + "/" + deviceId;
-  startWifi(forcePortal);
   setupPins();
+  ui::begin(fillScreen, onScreenToggle);
+  startWifi(forcePortal);
 
   mqtt.setBufferSize(MQTT_MAX_PACKET_SIZE);
   mqtt.setServer(cfg.mqttHost.c_str(), cfg.mqttPort);
@@ -398,6 +449,14 @@ void setup() {
     if (mqtt.connected()) publishJson(topic(("node/" + String(addr) + "/state").c_str()), state, true);
   });
   gw::setNodes(cfg.nodes, cfg.pollMs);
+
+  // Annonce sur l'USB : l'application sait que la carte tourne et l'écoute
+  JsonDocument boot;
+  boot["cmd"] = "boot";
+  boot["id"] = deviceId;
+  boot["fw"] = DASH_FW_VERSION;
+  boot["board"] = DASH_BOARD;
+  serialReply(boot);
 }
 
 void loop() {
@@ -406,6 +465,7 @@ void loop() {
   wifiLoop();
   scanInputs();
   gw::loop();
+  ui::loop();
 
   bool online = WiFi.status() == WL_CONNECTED && !wm.getConfigPortalActive();
   if (!online) return;

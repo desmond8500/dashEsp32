@@ -10,6 +10,7 @@ Firmware commun aux modules DashEsp32, pour l'ESP8266 (ESP-12F, ESP8266MOD) et l
 - **Sorties et entrées locales** : broches déclarées dans la configuration (relais, boutons avec anti-rebond).
 - **Mise à jour OTA** : message sur `.../ota` avec l'URL HTTP du firmware.
 - **Passerelle RS485** (ESP32 uniquement) : maître Modbus RTU qui interroge les nœuds Arduino et publie leur état sur `.../node/{addr}/state`.
+- **Écran tactile** (JC3248W535) : nom de la carte, état du Wi-Fi et du hub, un bouton par relais (sorties locales et 4 premiers relais de chaque nœud RS485). L'écran s'éteint après 2 minutes sans toucher, un appui le rallume.
 - **Découverte** : mDNS `_dashesp32._tcp` et `http://<ip>/info`.
 - **Réinitialisation** : bouton BOOT (GPIO0) maintenu 5 s pendant le fonctionnement efface la configuration. Maintenu au démarrage, il rouvre le portail.
 
@@ -34,6 +35,8 @@ La CI GitHub compile les deux cibles à chaque push et fournit les `.bin` en art
 | `{"cmd":"info"}` | Répond `DASH {...}` avec les infos de la carte |
 | `{"cmd":"setup","wifi":{"ssid":"..","pass":".."},"site":"maison","mqtt":{"host":"192.168.1.10","port":1883},"name":"Salon"}` | Enregistre, répond `DASH {"cmd":"setup","ok":true,...}`, redémarre |
 | `{"cmd":"restart"}` / `{"cmd":"reset"}` | Redémarre / efface la configuration |
+
+**Tactile décalé ou inversé** : activez `DASH_TOUCH_SWAP_XY`, `DASH_TOUCH_INVERT_X` ou `DASH_TOUCH_INVERT_Y` dans `platformio.ini`.
 
 ## Configuration à distance
 

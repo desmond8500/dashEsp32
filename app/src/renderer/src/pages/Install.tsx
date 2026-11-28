@@ -20,11 +20,59 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
   const [logs, setLogs] = useState<string[]>([])
   const [error, setError] = useState('')
   const [deviceId, setDeviceId] = useState('')
+  const [silent, setSilent] = useState(false) // aucune ligne reçue de la carte
 
   const program = programs.find((p) => p.id === programId)
   const build = program?.builds[board]
   const missing = build ? hub.missingFiles.includes(build.flash) : true
   const log = (l: string): void => setLogs((all) => [...all.slice(-300), l])
+
+  // Envoie le Wi-Fi et l'adresse du hub à la carte par USB.
+  async function configure(port: SerialPort): Promise<void> {
+    log('Configuration du Wi-Fi par USB…')
+    const s = new SerialSession(port)
+    await s.open(115200)
+    s.onLine((l) => log(l))
+    try {
+      if (!s.isNativeUsb()) {
+        log('Redémarrage de la carte en mode normal')
+        await s.resetToRun().catch(() => {})
+      }
+      log('En attente de la carte (jusqu\'à 30 s)…')
+      const reply = await s.command({
+        cmd: 'setup',
+        name,
+        site,
+        wifi: ssid ? { ssid, pass } : undefined,
+        mqtt: { host, port: hub.mqttPort }
+      })
+      if (!reply.ok) throw new Error("La carte n'a pas pu enregistrer la configuration")
+      setDeviceId(String(reply.id ?? ''))
+    } catch (e) {
+      setSilent(s.linesReceived === 0)
+      throw e
+    } finally {
+      await s.close()
+    }
+  }
+
+  async function retryConfig(): Promise<void> {
+    setError('')
+    let port: SerialPort
+    try {
+      port = await pickPort()
+    } catch {
+      return
+    }
+    try {
+      setPhase('configuring')
+      await configure(port)
+      setPhase('done')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setPhase('error')
+    }
+  }
 
   async function start(): Promise<void> {
     setError('')
@@ -44,23 +92,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
         await flash(port, image, log, setProgress)
       }
       setPhase('configuring')
-      log('Configuration du Wi-Fi par USB…')
-      const s = new SerialSession(port)
-      await s.open(115200)
-      s.onLine((l) => log(l))
-      try {
-        const reply = await s.command({
-          cmd: 'setup',
-          name,
-          site,
-          wifi: ssid ? { ssid, pass } : undefined,
-          mqtt: { host, port: hub.mqttPort }
-        })
-        if (!reply.ok) throw new Error("La carte n'a pas pu enregistrer la configuration")
-        setDeviceId(String(reply.id ?? ''))
-      } finally {
-        await s.close()
-      }
+      await configure(port)
       setPhase('done')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -137,10 +169,23 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
           </div>
         )}
         {phase === 'error' && (
-          <p className="err">
-            {error}. Vérifiez le câble et le port, puis réessayez. Si la carte a été installée mais pas
-            configurée, décochez « Installer le programme » et relancez.
-          </p>
+          <div className="err">
+            <p>{error}.</p>
+            {silent ? (
+              <p>
+                La carte n'a rien envoyé du tout. Elle est sans doute restée en mode programmation :
+                relâchez le bouton BOOT (ou retirez le fil GPIO0 de la masse sur un module nu), appuyez
+                sur RESET ou débranchez puis rebranchez la carte, puis cliquez « Réessayer la configuration ».
+                Vérifiez aussi que c'est le bon port.
+              </p>
+            ) : (
+              <p>
+                La carte envoie des messages mais ne répond pas à la configuration. Vérifiez qu'elle a bien
+                reçu le programme DashEsp32 (cochez « Installer le programme » et recommencez).
+              </p>
+            )}
+            <button className="secondary" onClick={retryConfig}>Réessayer la configuration</button>
+          </div>
         )}
         {logs.length > 0 && <pre className="log">{logs.join('\n')}</pre>}
       </section>

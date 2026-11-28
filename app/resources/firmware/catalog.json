@@ -8,7 +8,7 @@
       "id": "dash-node",
       "name": "Module de base",
       "description": "Wi-Fi, MQTT, relais et boutons, mises à jour à distance. Passerelle RS485 sur ESP32.",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "builds": {
         "esp8266": { "flash": "dash-node-esp8266.bin", "ota": "dash-node-esp8266.bin" },
         "jc3248w535": { "flash": "dash-node-jc3248w535-merged.bin", "ota": "dash-node-jc3248w535.bin" }

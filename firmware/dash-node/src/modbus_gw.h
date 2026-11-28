@@ -19,3 +19,9 @@ bool command(uint8_t addr, JsonObjectConst cmd);
 bool enabled();
 
 }  // namespace gw
+
+namespace gw {
+// Parcourt l'état connu des nœuds (pour l'écran).
+using NodeVisitor = std::function<void(uint8_t addr, bool online, const bool *coils, size_t n)>;
+void forEachNode(NodeVisitor v);
+}  // namespace gw
