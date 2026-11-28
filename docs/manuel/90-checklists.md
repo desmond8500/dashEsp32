@@ -82,8 +82,6 @@ Une check-list par opération. Lire chaque ligne, vérifier, cocher. Si une lign
 
 ## 90-5 Mise en service ESP32 DevKit V1
 
-▌R Check-list nouvelle en révision 2.
-
 **Avant le branchement**
 
 - [ ] Check-list 90-1 ........ **TERMINÉE**

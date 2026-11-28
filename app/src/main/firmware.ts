@@ -1,6 +1,7 @@
 // Catalogue des programmes prédéfinis et serveur HTTP pour les mises à jour OTA.
 import { app } from 'electron'
-import { existsSync, readFileSync, createReadStream } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import http from 'node:http'
 import { join, basename } from 'node:path'
@@ -108,6 +109,8 @@ export function readFirmware(file: string): Uint8Array {
 }
 
 export function startOtaServer(): http.Server {
+  // Les cartes (ESP8266httpUpdate, HTTPUpdate de l'ESP32) exigent la taille du
+  // fichier (Content-Length) et vérifient l'empreinte MD5 si x-MD5 est fourni.
   const server = http.createServer((req, res) => {
     const name = basename(decodeURIComponent((req.url ?? '/').split('?')[0]))
     const path = join(firmwareDir(), name)
@@ -115,8 +118,14 @@ export function startOtaServer(): http.Server {
       res.writeHead(404).end()
       return
     }
-    res.writeHead(200, { 'Content-Type': 'application/octet-stream' })
-    createReadStream(path).pipe(res)
+    const data = readFileSync(path)
+    res.writeHead(200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': data.length,
+      'x-MD5': createHash('md5').update(data).digest('hex')
+    })
+    if (req.method === 'HEAD') res.end()
+    else res.end(data)
   })
   server.on('error', () => {})
   server.listen(OTA_PORT, '0.0.0.0')

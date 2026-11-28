@@ -1,6 +1,6 @@
 # Chapitre 50 — Dépannage
 
-`MMS-DASH · Rév. 1 · 28/11/2026 · Applicabilité 0.4.5`
+`MMS-DASH · Rév. 3 · 28/11/2026 · Applicabilité 0.5.1`
 
 Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérifier après chacune. Ne passer à l'action suivante que si le symptôme persiste.
 
@@ -89,6 +89,7 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | Cause probable | Action |
 |---|---|
 | S-11 : la carte n'atteint pas le port 8070 du PC | Même traitement que S-07 (pare-feu) |
+| ▌R S-11 : « failed Server Did Not Report Size » (application 0.5.0 ou antérieure) | Mettre l'application à jour en 0.5.1 ou plus (40-2), puis refaire 40-3-1 |
 | S-11 : coupure pendant le téléchargement | Refaire 40-3-1, ou réinstaller par USB |
 | S-12 : application de développement sans programmes compilés | Installer l'application publiée dans les Releases (10-2-1) |
 

@@ -14,13 +14,13 @@
 
 **Windows**
 
-1. ▌R Ouvrir la page [Releases](https://github.com/desmond8500/dashesp32/releases) et télécharger `DashEsp32-Setup-0.5.0.exe` (ou la version la plus récente).
+1. Ouvrir la page [Releases](https://github.com/desmond8500/dashesp32/releases) et télécharger `DashEsp32-Setup-0.5.0.exe` (ou la version la plus récente).
 2. Lancer l'installateur. Si Windows SmartScreen bloque, cliquer **« Informations complémentaires »** puis **« Exécuter quand même »**.
-3. ▌R Lancer DashEsp32. **→ vérifier** : l'en-tête affiche « Serveur : *adresse IP* · MQTT 1883 » et « Programmes v0.5.0 ».
+3. Lancer DashEsp32. **→ vérifier** : l'en-tête affiche « Serveur : *adresse IP* · MQTT 1883 » et « Programmes v0.5.0 ».
 
 **Linux**
 
-1. ▌R Télécharger `DashEsp32-0.5.0.AppImage`.
+1. Télécharger `DashEsp32-0.5.0.AppImage`.
 2. Rendre le fichier exécutable : `chmod +x DashEsp32-*.AppImage`.
 3. Donner l'accès aux ports USB : `sudo usermod -aG dialout $USER`, puis **fermer la session et se reconnecter**.
 4. Lancer l'AppImage. **→ vérifier** : même résultat qu'à l'étape 3 Windows.

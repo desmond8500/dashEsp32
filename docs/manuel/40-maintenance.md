@@ -4,7 +4,7 @@
 
 ## 40-1 Principe des versions
 
-L'application, le programme des cartes et ce manuel portent **le même numéro de version** (actuellement ▌R 0.5.0). Après une mise à jour de l'application, lire les *Points saillants* de la révision du manuel correspondante ([README](README.md)).
+L'application, le programme des cartes et ce manuel portent **le même numéro de version** (actuellement 0.5.0). Après une mise à jour de l'application, lire les *Points saillants* de la révision du manuel correspondante ([README](README.md)).
 
 ## 40-2 Procédure 40-2-1 : mettre à jour l'application
 

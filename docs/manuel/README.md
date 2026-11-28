@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Référence** | MMS-DASH |
-| **Révision** | 2 |
+| **Révision** | 3 |
 | **Date de révision** | 28/11/2026 |
-| **Applicabilité** | Application DashEsp32 **0.5.0** · firmware dash-node **0.5.0** |
+| **Applicabilité** | Application DashEsp32 **0.5.1** · firmware dash-node **0.5.1** |
 | **Matériel couvert** | JC3248W535 (ESP32-S3), ESP-12F / ESP8266MOD (ESP8266), ESP32 DevKit V1 (ESP32-WROOM-32) |
 | **Matériel réservé** | WT32-ETH01, Arduino Nano / Pro Mini sur RS485 (chapitres réservés) |
 
@@ -20,24 +20,21 @@ Ce manuel décrit, à la manière d'un manuel de maintenance aéronautique, comm
 
 | Rév. | Date | Applicabilité | Motif | Chapitres touchés |
 |---|---|---|---|---|
+| 3 | 28/11/2026 | 0.5.1 | Retour terrain du 28/11/2026 : mise à jour OTA de l'ESP8266 refusée (« Server Did Not Report Size »), corrigée dans l'application. Aucun changement de procédure. | 50, page de garde |
 | 2 | 28/11/2026 | 0.5.0 | Prise en charge de la carte ESP32 DevKit V1. Libellé du programme « Module de base (0.5.0) ». | 01, 10, 20, 21, 24 (nouveau), 40, 90, page de garde |
 | 1 | 28/11/2026 | 0.4.5 | Édition initiale. Intègre les retours du premier essai sur JC3248W535 (BOOT au branchement, portail Wi-Fi sur mobile, IP du PC, pare-feu, « Hub absent », Diagnostiquer). | Tous |
 
 ## Points saillants de la révision (Highlights)
 
-Révision 2 :
+Révision 3 :
 
-- **Chapitre 24 (nouveau)** : carte ESP32 DevKit V1 — description, procédure 24-3-1 (installation par USB), 24-4-1 (relais et boutons, table des GPIO), 24-5 (passerelle RS485 sur GPIO16/17).
-- **01-2, 01-3** : la DevKit ajoutée aux cartes couvertes ; passerelle RS485 aussi sur ESP32 DevKit.
-- **20-3-1, 21-3-1** : libellé du programme et version attendue passent à 0.5.0.
-- **90-5 (nouvelle)** : check-list de mise en service ESP32 DevKit V1.
-- **10-2-1, 40** : version attendue de l'application et des programmes : 0.5.0.
+- **50-8** : nouvelle cause du symptôme S-11, « failed Server Did Not Report Size » : application antérieure à 0.5.1, à mettre à jour.
 
 ## Liste des pages en vigueur (LEP)
 
 | Chapitre | Fichier | Rév. | Date |
 |---|---|---|---|
-| Page de garde, registre, LEP | [README.md](README.md) | 2 | 28/11/2026 |
+| Page de garde, registre, LEP | [README.md](README.md) | 3 | 28/11/2026 |
 | 00 Généralités et conventions | [00-generalites.md](00-generalites.md) | 1 | 28/11/2026 |
 | 01 Description du système | [01-description-systeme.md](01-description-systeme.md) | 2 | 28/11/2026 |
 | 10 Préparation du poste (PC hub) | [10-preparation-poste.md](10-preparation-poste.md) | 2 | 28/11/2026 |
@@ -48,7 +45,7 @@ Révision 2 :
 | 24 Carte ESP32 DevKit V1 | [24-esp32-devkit.md](24-esp32-devkit.md) | 2 | 28/11/2026 |
 | 30 Exploitation | [30-exploitation.md](30-exploitation.md) | 1 | 28/11/2026 |
 | 40 Maintenance et mises à jour | [40-maintenance.md](40-maintenance.md) | 2 | 28/11/2026 |
-| 50 Dépannage | [50-depannage.md](50-depannage.md) | 1 | 28/11/2026 |
+| 50 Dépannage | [50-depannage.md](50-depannage.md) | 3 | 28/11/2026 |
 | 90 Check-lists de mise en service | [90-checklists.md](90-checklists.md) | 2 | 28/11/2026 |
 | Processus de révision | [PROCESSUS-REVISION.md](PROCESSUS-REVISION.md) | 1 | 28/11/2026 |
 

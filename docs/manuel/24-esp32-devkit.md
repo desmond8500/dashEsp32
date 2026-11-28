@@ -2,8 +2,6 @@
 
 `MMS-DASH · Rév. 2 · 28/11/2026 · Applicabilité 0.5.0`
 
-▌R Chapitre nouveau en révision 2.
-
 Check-list associée : [90-5](90-checklists.md#90-5-mise-en-service-esp32-devkit-v1).
 
 ## 24-1 Description
