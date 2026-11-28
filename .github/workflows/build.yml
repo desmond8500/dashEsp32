@@ -14,6 +14,20 @@ on:
   workflow_dispatch:
 
 jobs:
+  manuel:
+    # Avertit si le manuel (docs/manuel) n'est pas révisé pour la version courante.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Manuel à jour
+        run: |
+          V=$(node -p "require('./app/package.json').version")
+          if grep -q "Applicabilité\*\* | Application DashEsp32 \*\*$V\*\*" docs/manuel/README.md; then
+            echo "Manuel MMS-DASH applicable à la version $V"
+          else
+            echo "::warning file=docs/manuel/README.md::Le manuel MMS-DASH n'est pas révisé pour la version $V (voir docs/manuel/PROCESSUS-REVISION.md)"
+          fi
+
   firmware:
     runs-on: ubuntu-latest
     strategy:

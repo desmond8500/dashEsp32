@@ -20,6 +20,7 @@ L'application contient son propre serveur MQTT : le PC sert de hub, rien d'autre
 
 ## Documentation
 
+- [Manuel de mise en service des cartes (MMS-DASH)](docs/manuel/README.md) : préparation du PC, installation et configuration de chaque carte, check-lists, dépannage. Révisé à chaque version.
 - [Architecture](docs/architecture.md)
 
 ## Feuille de route
@@ -44,4 +45,4 @@ docs/
 
 - Firmware : PlatformIO dans `firmware/dash-node`.
 - Application : `cd app && npm install && npm run dev`. Copiez les `.bin` des artefacts de la CI dans `app/resources/firmware` pour tester le flash.
-- Publier une version : mettre le même numéro dans `app/package.json`, `app/resources/firmware/catalog.json` et `DASH_FW_VERSION` (`firmware/dash-node/platformio.ini`). Chaque push sur `main` construit tout et publie la release `v<version>` avec les installateurs, les fichiers de mise à jour de l'application, les programmes `.bin` et `catalog.json`. Les applications installées la récupèrent seules.
+- Publier une version : mettre le même numéro dans `app/package.json`, `app/resources/firmware/catalog.json` et `DASH_FW_VERSION` (`firmware/dash-node/platformio.ini`). Chaque push sur `main` construit tout et publie la release `v<version>` avec les installateurs, les fichiers de mise à jour de l'application, les programmes `.bin` et `catalog.json`. Les applications installées la récupèrent seules. Réviser le manuel dans le même push (voir [docs/manuel/PROCESSUS-REVISION.md](docs/manuel/PROCESSUS-REVISION.md)).
