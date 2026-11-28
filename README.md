@@ -14,6 +14,8 @@ Sous Linux, rendez l'AppImage exécutable (`chmod +x`) et ajoutez votre utilisat
 - **Appareils** : les cartes du réseau, leur état, leurs relais et boutons, les modules RS485 derrière une passerelle, les réglages et les mises à jour à distance.
 - **Moniteur série** : comme dans l'IDE Arduino.
 
+**Mises à jour sans réinstaller** (depuis la 0.4.0) : au démarrage, puis toutes les 6 heures ou avec le bouton « Mises à jour », l'application télécharge les derniers programmes des cartes depuis les releases GitHub. Elle télécharge aussi sa propre nouvelle version et propose de redémarrer pour l'installer. Les cartes déjà installées se mettent à jour par le Wi-Fi depuis l'onglet Appareils.
+
 L'application contient son propre serveur MQTT : le PC sert de hub, rien d'autre à installer. Les versions web et mobile, et l'accès par le cloud, viendront plus tard.
 
 ## Documentation
@@ -42,4 +44,4 @@ docs/
 
 - Firmware : PlatformIO dans `firmware/dash-node`.
 - Application : `cd app && npm install && npm run dev`. Copiez les `.bin` des artefacts de la CI dans `app/resources/firmware` pour tester le flash.
-- Publier une version : chaque push sur `main` construit les installateurs et met à jour la release `v<version de app/package.json>`. Changez la version pour créer une nouvelle release.
+- Publier une version : mettre le même numéro dans `app/package.json`, `app/resources/firmware/catalog.json` et `DASH_FW_VERSION` (`firmware/dash-node/platformio.ini`). Chaque push sur `main` construit tout et publie la release `v<version>` avec les installateurs, les fichiers de mise à jour de l'application, les programmes `.bin` et `catalog.json`. Les applications installées la récupèrent seules.

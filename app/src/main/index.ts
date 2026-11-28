@@ -4,9 +4,11 @@ import { Hub, MQTT_PORT } from './hub'
 import {
   OTA_PORT, ipFor, loadCatalog, localIps, missingFiles, readFirmware, startOtaServer
 } from './firmware'
+import { Updater } from './updater'
 import type { HubInfo, SerialPortChoice } from '../shared/types'
 
 const hub = new Hub()
+const updater = new Updater()
 let win: BrowserWindow | null = null
 let pendingPortCallback: ((portId: string) => void) | null = null
 
@@ -81,6 +83,9 @@ function setupIpc(): void {
     return url
   })
   ipcMain.handle('firmware:read', (_e, file: string) => readFirmware(file))
+  ipcMain.handle('updates:status', () => updater.status)
+  ipcMain.handle('updates:check', () => updater.checkAll())
+  ipcMain.handle('updates:install', () => updater.installApp())
 }
 
 app.whenReady().then(async () => {
@@ -89,7 +94,9 @@ app.whenReady().then(async () => {
   await hub.start()
   startOtaServer()
   hub.on('update', (d) => win?.webContents.send('devices:update', d))
+  updater.on('changed', (st) => win?.webContents.send('updates:changed', st))
   createWindow()
+  updater.start()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

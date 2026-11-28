@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Device, HubInfo } from '../../shared/types'
+import type { Device, HubInfo, UpdateStatus } from '../../shared/types'
 import PortPicker from './PortPicker'
 import Devices from './pages/Devices'
 import Install from './pages/Install'
@@ -11,6 +11,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('devices')
   const [hub, setHub] = useState<HubInfo>()
   const [devices, setDevices] = useState<Record<string, Device>>({})
+  const [updates, setUpdates] = useState<UpdateStatus>()
 
   useEffect(() => {
     void window.dash.hubInfo().then(setHub)
@@ -19,6 +20,30 @@ export default function App() {
     )
     return window.dash.onDeviceUpdate((d) => setDevices((all) => ({ ...all, [d.id]: d })))
   }, [])
+
+  useEffect(() => {
+    void window.dash.updateStatus().then(setUpdates)
+    return window.dash.onUpdateStatus((st) => {
+      setUpdates((prev) => {
+        // Nouveaux programmes téléchargés : on recharge le catalogue
+        if (prev && prev.firmware.version !== st.firmware.version) void window.dash.hubInfo().then(setHub)
+        return st
+      })
+    })
+  }, [])
+
+  const fw = updates?.firmware
+  const appUp = updates?.app
+  const checking = fw?.state === 'checking' || appUp?.state === 'checking'
+  const fwLabel = !fw
+    ? ''
+    : fw.state === 'checking'
+      ? 'recherche…'
+      : fw.state === 'updated'
+        ? `mis à jour en v${fw.version}`
+        : fw.state === 'error'
+          ? `v${fw.version} (pas de connexion à GitHub)`
+          : `v${fw.version}`
 
   const list = Object.values(devices).sort((a, b) =>
     (a.info?.name ?? a.id).localeCompare(b.info?.name ?? b.id)
@@ -49,7 +74,25 @@ export default function App() {
             </span>
           )}
         </div>
+        <div className="updates">
+          <span title={fw?.error ?? ''}>Programmes {fwLabel}</span>
+          <button className="secondary small-btn" disabled={checking} onClick={() => void window.dash.checkUpdates()}>
+            {checking ? 'Recherche…' : 'Mises à jour'}
+          </button>
+        </div>
       </header>
+      {appUp?.state === 'downloading' && (
+        <div className="banner">Téléchargement de la nouvelle version de l'application ({appUp.progress ?? 0} %)…</div>
+      )}
+      {appUp?.state === 'ready' && (
+        <div className="banner">
+          La version {appUp.latest} de l'application est prête.
+          <button className="primary small-btn" onClick={() => void window.dash.installAppUpdate()}>
+            Redémarrer et installer
+          </button>
+          <span className="muted small">Sinon, elle s'installera à la fermeture.</span>
+        </div>
+      )}
       <main>
         {hub && tab === 'devices' && (
           <Devices devices={list} hub={hub} onInstall={() => setTab('install')} />

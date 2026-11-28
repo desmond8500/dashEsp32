@@ -21,6 +21,7 @@ export interface Program {
 }
 
 export interface Catalog {
+  version: string // version de l'ensemble des programmes (= version du firmware)
   boards: Board[]
   programs: Program[]
 }
@@ -70,6 +71,23 @@ export interface Device {
   nodes: Record<number, NodeState>
   ota?: { status: string; error?: string }
   lastSeen: number
+}
+
+export interface UpdateStatus {
+  firmware: {
+    version: string // programmes utilisés actuellement
+    source: 'bundled' | 'downloaded'
+    state: 'idle' | 'checking' | 'downloading' | 'uptodate' | 'updated' | 'error'
+    latest?: string
+    error?: string
+  }
+  app: {
+    version: string
+    state: 'idle' | 'checking' | 'downloading' | 'ready' | 'uptodate' | 'error' | 'unsupported'
+    latest?: string
+    progress?: number
+    error?: string
+  }
 }
 
 export interface HubInfo {

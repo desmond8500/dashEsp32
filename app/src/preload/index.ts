@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Device, HubInfo, SerialPortChoice } from '../shared/types'
+import type { Device, HubInfo, SerialPortChoice, UpdateStatus } from '../shared/types'
 
 const api = {
   hubInfo: (): Promise<HubInfo> => ipcRenderer.invoke('hub:info'),
@@ -20,7 +20,15 @@ const api = {
     ipcRenderer.on('serial:choose', h)
     return () => ipcRenderer.removeListener('serial:choose', h)
   },
-  chooseSerialPort: (portId: string): void => ipcRenderer.send('serial:chosen', portId)
+  chooseSerialPort: (portId: string): void => ipcRenderer.send('serial:chosen', portId),
+  updateStatus: (): Promise<UpdateStatus> => ipcRenderer.invoke('updates:status'),
+  checkUpdates: (): Promise<void> => ipcRenderer.invoke('updates:check'),
+  installAppUpdate: (): Promise<void> => ipcRenderer.invoke('updates:install'),
+  onUpdateStatus: (cb: (s: UpdateStatus) => void): (() => void) => {
+    const h = (_e: unknown, s: UpdateStatus): void => cb(s)
+    ipcRenderer.on('updates:changed', h)
+    return () => ipcRenderer.removeListener('updates:changed', h)
+  }
 }
 
 export type DashApi = typeof api

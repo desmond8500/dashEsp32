@@ -25,4 +25,9 @@ linux:
       arch: [x64]
   category: Utility
   artifactName: DashEsp32-${version}.${ext}
-publish: null
+# Mises à jour automatiques (electron-updater) depuis les releases GitHub
+publish:
+  provider: github
+  owner: desmond8500
+  repo: dashEsp32
+  releaseType: prerelease

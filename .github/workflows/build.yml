@@ -78,9 +78,14 @@ jobs:
           pattern: firmware-*
           merge-multiple: true
           path: app/resources/firmware
-      - name: Vérifier les firmwares intégrés
+      - name: Vérifier les firmwares intégrés et les versions
         shell: bash
         run: |
+          APP=$(node -p "require('./package.json').version")
+          CAT=$(node -p "require('./resources/firmware/catalog.json').version")
+          FW=$(grep -o 'DASH_FW_VERSION=\\"[0-9.]*' ../firmware/dash-node/platformio.ini | grep -o '[0-9.]*$')
+          echo "app=$APP catalogue=$CAT firmware=$FW"
+          test "$APP" = "$CAT" && test "$CAT" = "$FW" || { echo "Versions différentes : mettre la même dans les trois fichiers"; exit 1; }
           ls -la resources/firmware
           for f in $(node -e "const c=require('./resources/firmware/catalog.json');for(const p of c.programs)for(const b of Object.values(p.builds))console.log(b.flash+'\n'+b.ota)" | sort -u); do
             test -s "resources/firmware/$f" || { echo "Manquant : $f"; exit 1; }
@@ -107,6 +112,8 @@ jobs:
           path: |
             app/dist/*.exe
             app/dist/*.AppImage
+            app/dist/*.blockmap
+            app/dist/latest*.yml
 
   release:
     # Chaque push sur main publie (ou met à jour) la release de la version de app/package.json
@@ -124,6 +131,13 @@ jobs:
           pattern: DashEsp32-*
           merge-multiple: true
           path: dist
+      # Programmes des cartes + catalogue : l'application les télécharge d'ici
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: firmware-*
+          merge-multiple: true
+          path: dist
+      - run: cp app/resources/firmware/catalog.json dist/ && ls -la dist
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.version.outputs.tag }}
