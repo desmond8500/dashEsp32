@@ -7,6 +7,8 @@
 struct Config {
   String name;                    // nom lisible, vide = identifiant
   String site = "maison";         // segment {site} des topics MQTT
+  String wifiSsid;                // Wi-Fi reçu par USB (vide = celui du portail)
+  String wifiPass;
   String mqttHost;                // vide = pas encore configuré
   uint16_t mqttPort = 1883;
   String mqttUser;

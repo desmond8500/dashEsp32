@@ -305,8 +305,30 @@ static void startWifi(bool forcePortal) {
   wm.setHostname(deviceId.c_str());
 
   apName = "DashEsp32-" + deviceId.substring(5);
-  if (forcePortal) wm.startConfigPortal(apName.c_str());
-  else wm.autoConnect(apName.c_str());
+  if (forcePortal) {
+    wm.startConfigPortal(apName.c_str());
+    return;
+  }
+  // Wi-Fi envoyé par l'application en USB : connexion directe, sans passer
+  // par les identifiants mémorisés de WiFiManager.
+  if (cfg.wifiSsid.length()) {
+    Con.printf("Wi-Fi : connexion à « %s »...\n", cfg.wifiSsid.c_str());
+    WiFi.mode(WIFI_STA);
+#if defined(ESP8266)
+    WiFi.hostname(deviceId.c_str());
+#else
+    WiFi.setHostname(deviceId.c_str());
+#endif
+    WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
+    uint32_t t0 = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) {
+      delay(100);
+      ui::loop();
+    }
+    if (WiFi.status() == WL_CONNECTED) return;
+    Con.printf("Wi-Fi : échec (statut %d), ouverture du portail si besoin\n", (int)WiFi.status());
+  }
+  wm.autoConnect(apName.c_str());
 }
 
 static void wifiLoop() {
@@ -318,6 +340,8 @@ static void wifiLoop() {
     cfg.mqttPort = atoi(pPort->getValue()) ?: 1883;
     cfg.mqttUser = pUser->getValue();
     cfg.mqttPass = pPass->getValue();
+    cfg.wifiSsid = "";  // le Wi-Fi choisi dans le portail est mémorisé par WiFiManager
+    cfg.wifiPass = "";
     configSave(cfg);
     base = "dash/" + cfg.site + "/" + deviceId;
     mqtt.setServer(cfg.mqttHost.c_str(), cfg.mqttPort);
@@ -420,14 +444,8 @@ static void handleSerialCommand(const String &line) {
     out["ok"] = saved;
     out["id"] = deviceId;
     serialReply(out);
-    const char *ssid = in["wifi"]["ssid"] | "";
-    if (strlen(ssid)) {
-      const char *pass = in["wifi"]["pass"] | "";
-      if (wm.getConfigPortalActive()) wm.stopConfigPortal();
-      WiFi.persistent(true);
-      WiFi.mode(WIFI_STA);
-      WiFi.begin(ssid, pass);  // identifiants mémorisés pour les démarrages suivants
-    }
+    // Le Wi-Fi éventuel est dans cfg (configApply) : utilisé au prochain démarrage
+    Con.flush();
     delay(300);
     ESP.restart();
   } else if (cmd == "diag") {

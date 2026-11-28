@@ -20,6 +20,11 @@ static void readPins(JsonArrayConst arr, std::vector<uint8_t> &out) {
 void configApply(Config &cfg, JsonObjectConst src) {
   if (src["name"].is<const char *>()) cfg.name = src["name"].as<const char *>();
   if (src["site"].is<const char *>()) cfg.site = src["site"].as<const char *>();
+  JsonObjectConst wifi = src["wifi"];
+  if (!wifi.isNull() && wifi["ssid"].is<const char *>()) {
+    cfg.wifiSsid = wifi["ssid"].as<const char *>();
+    cfg.wifiPass = wifi["pass"] | "";
+  }
   JsonObjectConst mqtt = src["mqtt"];
   if (!mqtt.isNull()) {
     if (mqtt["host"].is<const char *>()) cfg.mqttHost = mqtt["host"].as<const char *>();
@@ -44,6 +49,11 @@ void configToJson(const Config &cfg, JsonObject dst, bool withSecrets) {
   mqtt["port"] = cfg.mqttPort;
   mqtt["user"] = cfg.mqttUser;
   if (withSecrets) mqtt["pass"] = cfg.mqttPass;
+  if (withSecrets && cfg.wifiSsid.length()) {
+    JsonObject wifi = dst["wifi"].to<JsonObject>();
+    wifi["ssid"] = cfg.wifiSsid;
+    wifi["pass"] = cfg.wifiPass;
+  }
   JsonArray o = dst["outputs"].to<JsonArray>();
   for (auto p : cfg.outputs) o.add(p);
   JsonArray i = dst["inputs"].to<JsonArray>();
