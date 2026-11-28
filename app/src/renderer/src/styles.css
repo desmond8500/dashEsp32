@@ -20,7 +20,7 @@ nav { display: flex; gap: 4px; }
 nav button { background: none; border: none; color: var(--muted); padding: 8px 12px; border-radius: 6px; font: inherit; cursor: pointer; }
 nav button.active { background: var(--bg); color: var(--text); font-weight: 600; }
 .badge { background: var(--bg); border-radius: 10px; padding: 1px 7px; font-size: 12px; margin-left: 4px; }
-.hubinfo { margin-left: auto; margin-right: 12px; color: var(--muted); font-size: 12px; }
+.hubinfo { margin-left: auto; margin-right: 12px; color: var(--muted); font-size: 12px; display: flex; gap: 10px; align-items: center; }
 main { flex: 1; overflow: auto; }
 .page { padding: 20px; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 .page.empty { align-items: center; text-align: center; padding-top: 80px; }
@@ -101,3 +101,6 @@ button.secondary { background: transparent; }
 .board-diagram .legend .sw.out { border-color: var(--accent); }
 .board-diagram .legend .sw.in { border-color: #8a5cf6; }
 .board-diagram .legend .sw.active { background: var(--ok); border-color: var(--ok); }
+.modal.broker { width: 560px; }
+.modal.broker .grid2 { grid-template-columns: 1fr 1fr; margin: 10px 0; }
+.modal.broker .actions { margin-top: 14px; }

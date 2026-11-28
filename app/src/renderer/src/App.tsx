@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Device, HubInfo, NetworkStatus, UpdateStatus } from '../../shared/types'
 import PortPicker from './PortPicker'
+import BrokerSettings from './BrokerSettings'
 import Devices from './pages/Devices'
 import Install from './pages/Install'
 import Monitor from './pages/Monitor'
@@ -14,6 +15,7 @@ export default function App() {
   const [updates, setUpdates] = useState<UpdateStatus>()
   const [net, setNet] = useState<NetworkStatus>()
   const [fwMsg, setFwMsg] = useState('')
+  const [brokerOpen, setBrokerOpen] = useState(false)
 
   useEffect(() => {
     void window.dash.networkStatus().then(setNet)
@@ -32,8 +34,9 @@ export default function App() {
       setDevices(Object.fromEntries(list.map((d) => [d.id, d])))
     )
     const offHa = window.dash.onHaChange((on) => setHub((h) => (h ? { ...h, haConnected: on } : h)))
+    const offBroker = window.dash.onBrokerChange((b) => setHub((h) => (h ? { ...h, broker: b } : h)))
     const offDev = window.dash.onDeviceUpdate((d) => setDevices((all) => ({ ...all, [d.id]: d })))
-    return () => { offHa(); offDev() }
+    return () => { offHa(); offBroker(); offDev() }
   }, [])
 
   useEffect(() => {
@@ -81,13 +84,20 @@ export default function App() {
           </button>
         </nav>
         <div className="hubinfo">
-          {hub?.brokerError ? (
+          {hub?.broker.mode === 'external' ? (
+            <span className={hub.broker.connected ? '' : 'err'} title={hub.broker.error ?? ''}>
+              Serveur MQTT externe : {hub.broker.host}:{hub.broker.port} · {hub.broker.connected ? 'connecté' : hub.broker.error ?? 'connexion…'}
+            </span>
+          ) : hub?.brokerError ? (
             <span className="err">{hub.brokerError}</span>
           ) : (
             <span>
               Serveur : {hub?.ips.join(', ') || '…'} · MQTT {hub?.mqttPort}
               {hub && ` · Home Assistant ${hub.haConnected ? 'connecté' : 'non connecté'}`}
             </span>
+          )}
+          {hub && (
+            <button className="secondary small-btn" onClick={() => setBrokerOpen(true)}>Serveur MQTT</button>
           )}
         </div>
         <div className="updates">
@@ -124,6 +134,7 @@ export default function App() {
         {tab === 'monitor' && <Monitor hub={hub} />}
       </main>
       <PortPicker />
+      {brokerOpen && hub && <BrokerSettings status={hub.broker} close={() => setBrokerOpen(false)} />}
     </div>
   )
 }

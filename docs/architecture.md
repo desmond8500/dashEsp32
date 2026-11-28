@@ -78,7 +78,7 @@ Le type de module (registre 0) permet au hub d'afficher automatiquement les bons
 
 ## 4. Protocole réseau : MQTT
 
-Broker local : Mosquitto sur le hub (ou broker intégré au hub). Messages en JSON.
+Broker : intégré à l'application (aedes, port 1883 du PC) ou externe depuis 0.7.0 (ex. Mosquitto de Home Assistant sur Raspberry Pi, avec utilisateur et mot de passe). En mode externe l'application est un simple client et ne s'annonce plus en mDNS ; le serveur OTA (port 8070) reste sur le PC. Messages en JSON.
 
 Arborescence des topics, avec `site` = la maison et `device` = l'identifiant de la carte (adresse MAC) :
 

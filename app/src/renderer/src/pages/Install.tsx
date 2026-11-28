@@ -15,6 +15,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
   const [name, setName] = useState('')
   const [site, setSite] = useState('maison')
   const [host, setHost] = useState(hub.ips[0] ?? '')
+  const external = hub.broker.mode === 'external'
   const [phase, setPhase] = useState<Phase>('form')
   const [progress, setProgress] = useState(0)
   const [logs, setLogs] = useState<string[]>([])
@@ -97,7 +98,8 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
         name,
         site,
         wifi: ssid ? { ssid, pass } : undefined,
-        mqtt: { host, port: hub.mqttPort }
+        // Serveur externe : adresse, utilisateur et mot de passe fournis par l'application.
+        mqtt: external ? await window.dash.boardMqtt() : { host, port: hub.mqttPort, user: '', pass: '' }
       })
       if (!reply.ok) throw new Error("La carte n'a pas pu enregistrer la configuration")
       setDeviceId(String(reply.id ?? ''))
@@ -217,6 +219,12 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
           <label>Mot de passe<input type="password" value={pass} onChange={(e) => setPass(e.target.value)} disabled={busy} /></label>
           <label>Nom de la carte<input value={name} placeholder="ex. Salon" onChange={(e) => setName(e.target.value)} disabled={busy} /></label>
           <label>Site<input value={site} onChange={(e) => setSite(e.target.value)} disabled={busy} /></label>
+          {external ? (
+            <label>
+              Serveur MQTT
+              <input value={`${hub.broker.host}:${hub.broker.port} (serveur externe)`} disabled />
+            </label>
+          ) : (
           <label>
             Adresse de ce PC (vue par la carte)
             <select value={host} onChange={(e) => setHost(e.target.value)} disabled={busy}>
@@ -230,6 +238,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
               <span className="err">Carte réseau virtuelle : les cartes ne pourront pas joindre cette adresse.</span>
             )}
           </label>
+          )}
         </div>
       </section>
 
@@ -239,7 +248,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
           Branchez la carte en USB puis cliquez. Si le flash ne démarre pas, maintenez le bouton BOOT
           de la carte pendant la connexion.
         </p>
-        <button className="primary" onClick={start} disabled={busy || !site || !host || (doFlash && missing)}>
+        <button className="primary" onClick={start} disabled={busy || !site || (!external && !host) || (doFlash && missing)}>
           {doFlash ? 'Installer sur la carte' : 'Configurer la carte'}
         </button>
         {phase === 'flashing' && (

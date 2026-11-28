@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Device, HubInfo, NetworkStatus, Profile, SerialPortChoice, UpdateStatus } from '../shared/types'
+import type { BrokerSettings, BrokerStatus, Device, HubInfo, NetworkStatus, Profile, SerialPortChoice, UpdateStatus } from '../shared/types'
 
 const api = {
   hubInfo: (): Promise<HubInfo> => ipcRenderer.invoke('hub:info'),
@@ -19,6 +19,18 @@ const api = {
     const h = (_e: unknown, on: boolean): void => cb(on)
     ipcRenderer.on('hub:ha', h)
     return () => ipcRenderer.removeListener('hub:ha', h)
+  },
+  brokerStatus: (): Promise<BrokerStatus> => ipcRenderer.invoke('broker:status'),
+  testBroker: (s: BrokerSettings & { pass?: string }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('broker:test', s),
+  applyBroker: (s: BrokerSettings & { pass?: string }, moveBoards: boolean): Promise<{ moved: number }> =>
+    ipcRenderer.invoke('broker:apply', s, moveBoards),
+  boardMqtt: (deviceIp?: string): Promise<{ host: string; port: number; user: string; pass: string }> =>
+    ipcRenderer.invoke('broker:boardMqtt', deviceIp),
+  onBrokerChange: (cb: (s: BrokerStatus) => void): (() => void) => {
+    const h = (_e: unknown, st: BrokerStatus): void => cb(st)
+    ipcRenderer.on('broker:changed', h)
+    return () => ipcRenderer.removeListener('broker:changed', h)
   },
   onChooseSerialPort: (cb: (ports: SerialPortChoice[]) => void): (() => void) => {
     const h = (_e: unknown, p: SerialPortChoice[]): void => cb(p)

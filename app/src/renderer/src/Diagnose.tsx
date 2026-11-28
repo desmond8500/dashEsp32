@@ -53,6 +53,7 @@ function analyse(d: Diag, hub: HubInfo, net?: NetworkStatus): Finding[] {
     return f
   }
   f.push({ ok: true, text: `Wi-Fi « ${d.ssid} » connecté, adresse de la carte ${d.ip} (signal ${d.rssi} dBm).` })
+  if (hub.broker.mode === 'external') return analyseExternal(d, hub, f)
   const pcIp = pcIpFor(d, hub)
   if (!pcIp) {
     f.push({ ok: false, text: `Ce PC n'a aucune adresse sur le réseau de la carte (${d.ip}). Ses adresses : ${hub.ips.join(', ')}. Le PC et la carte doivent être sur le même Wi-Fi.` })
@@ -93,6 +94,33 @@ function analyse(d: Diag, hub: HubInfo, net?: NetworkStatus): Finding[] {
   return f
 }
 
+// Serveur MQTT externe (ex. Mosquitto du Raspberry Pi) : la carte doit viser ce serveur.
+function analyseExternal(d: Diag, hub: HubInfo, f: Finding[]): Finding[] {
+  const { host, port } = hub.broker
+  if (d.mqtt && d.host === host) {
+    f.push({ ok: true, text: `Connectée au serveur MQTT externe ${host}:${port}. Tout fonctionne.` })
+    return f
+  }
+  if (d.host !== host || d.port !== port) {
+    f.push({ ok: false, text: `La carte vise ${d.host || '(aucune adresse)'}:${d.port}, pas le serveur externe ${host}:${port}.`, action: 'sendHost' })
+    return f
+  }
+  if (d.mqttState === 4 || d.mqttState === 5) {
+    f.push({ ok: false, text: `Le serveur ${host} refuse l'utilisateur ou le mot de passe de la carte. Renvoyez les identifiants (vérifiez-les d'abord dans « Serveur MQTT »).`, action: 'sendHost' })
+    return f
+  }
+  if (d.tcpMqtt === 'refused') {
+    f.push({ ok: false, text: `${host} répond, mais rien n'écoute sur le port ${port}. Vérifiez que le module complémentaire Mosquitto est démarré dans Home Assistant.` })
+    return f
+  }
+  if (d.tcpMqtt === 'timeout') {
+    f.push({ ok: false, text: `La carte ne joint pas ${host} : adresse erronée, Raspberry Pi éteint ou sur un autre réseau.` })
+    return f
+  }
+  f.push({ ok: true, text: `Le serveur ${host}:${port} est joignable. La carte devrait se connecter dans quelques secondes.` })
+  return f
+}
+
 export default function Diagnose({ session, hub }: { session: SerialSession; hub: HubInfo }) {
   const [diag, setDiag] = useState<Diag>()
   const [net, setNet] = useState<NetworkStatus>()
@@ -123,6 +151,16 @@ export default function Diagnose({ session, hub }: { session: SerialSession; hub
       const ok = await window.dash.fixFirewall()
       setMsg(ok ? 'Pare-feu autorisé. Relancez le diagnostic dans quelques secondes.' : "Le pare-feu n'a pas été modifié.")
     } else if (a === 'sendHost' && diag) {
+      if (hub.broker.mode === 'external') {
+        setMsg(`Envoi du serveur ${hub.broker.host} à la carte…`)
+        try {
+          await session.command({ cmd: 'setup', mqtt: await window.dash.boardMqtt() })
+          setMsg('Serveur envoyé, la carte redémarre. Relancez le diagnostic dans 15 s.')
+        } catch (e) {
+          setMsg(explainSerialError(e))
+        }
+        return
+      }
       const ip = pcIpFor(diag, hub)
       if (!ip) return
       setMsg(`Envoi de l'adresse ${ip} à la carte…`)
@@ -147,7 +185,7 @@ export default function Diagnose({ session, hub }: { session: SerialSession; hub
         <div key={i} className={`finding ${f.ok ? 'good' : 'bad'}`}>
           <span>{f.ok ? '✓' : '✗'} {f.text}</span>
           {f.action === 'firewall' && <button className="secondary small-btn" onClick={() => act('firewall')}>Autoriser dans le pare-feu</button>}
-          {f.action === 'sendHost' && <button className="secondary small-btn" onClick={() => act('sendHost')}>Envoyer l'adresse de ce PC</button>}
+          {f.action === 'sendHost' && <button className="secondary small-btn" onClick={() => act('sendHost')}>{hub.broker.mode === 'external' ? 'Envoyer le serveur externe' : "Envoyer l'adresse de ce PC"}</button>}
         </div>
       ))}
       {diag && !diag.error && (

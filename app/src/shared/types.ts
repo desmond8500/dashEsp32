@@ -95,6 +95,20 @@ export interface UpdateStatus {
   }
 }
 
+// Serveur MQTT utilisé par l'application et les cartes.
+export interface BrokerSettings {
+  mode: 'internal' | 'external' // intégré au PC ou externe (ex. Mosquitto du Raspberry Pi)
+  host: string // externe seulement
+  port: number
+  user: string
+}
+
+export interface BrokerStatus extends BrokerSettings {
+  hasPass: boolean
+  connected: boolean // externe : connecté au serveur ; intégré : serveur démarré
+  error?: string
+}
+
 export interface HubInfo {
   ips: string[]
   ipDetails: LocalIp[]
@@ -102,6 +116,7 @@ export interface HubInfo {
   otaPort: number
   brokerError?: string
   haConnected: boolean // Home Assistant est connecté au serveur MQTT de l'application
+  broker: BrokerStatus
   catalog: Catalog
   missingFiles: string[]
 }
