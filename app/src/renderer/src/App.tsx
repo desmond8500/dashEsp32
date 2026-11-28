@@ -31,7 +31,9 @@ export default function App() {
     void window.dash.listDevices().then((list) =>
       setDevices(Object.fromEntries(list.map((d) => [d.id, d])))
     )
-    return window.dash.onDeviceUpdate((d) => setDevices((all) => ({ ...all, [d.id]: d })))
+    const offHa = window.dash.onHaChange((on) => setHub((h) => (h ? { ...h, haConnected: on } : h)))
+    const offDev = window.dash.onDeviceUpdate((d) => setDevices((all) => ({ ...all, [d.id]: d })))
+    return () => { offHa(); offDev() }
   }, [])
 
   useEffect(() => {
@@ -84,6 +86,7 @@ export default function App() {
           ) : (
             <span>
               Serveur : {hub?.ips.join(', ') || '…'} · MQTT {hub?.mqttPort}
+              {hub && ` · Home Assistant ${hub.haConnected ? 'connecté' : 'non connecté'}`}
             </span>
           )}
         </div>

@@ -1,4 +1,5 @@
 // Broker MQTT intégré (aedes) et registre des cartes vues sur dash/#.
+// Suit aussi les annonces Home Assistant (homeassistant/...) et la présence de Home Assistant.
 import { EventEmitter } from 'node:events'
 import net from 'node:net'
 import { Aedes } from 'aedes'
@@ -11,6 +12,11 @@ export class Hub extends EventEmitter {
   private server?: net.Server
   readonly devices = new Map<string, Device>()
   error?: string
+  private haClients = new Set<string>()
+
+  get haConnected(): boolean {
+    return this.haClients.size > 0
+  }
 
   async start(): Promise<void> {
     this.broker = await Aedes.createBroker()
@@ -26,6 +32,27 @@ export class Hub extends EventEmitter {
       },
       () => {}
     )
+    // Annonces de découverte publiées par les cartes : {prefix}/{composant}/{id}/{objet}/config
+    this.broker.subscribe(
+      'homeassistant/+/+/+/config',
+      (packet, cb) => {
+        this.onDiscovery(packet.topic, packet.payload.length > 0)
+        cb()
+      },
+      () => {}
+    )
+    // Home Assistant s'abonne au préfixe de découverte : c'est ainsi qu'on le reconnaît.
+    this.broker.on('subscribe', (subs, client) => {
+      if (!client || client.id.startsWith('dash-')) return
+      if (subs.some((s) => s.topic.startsWith('homeassistant/'))) {
+        const was = this.haConnected
+        this.haClients.add(client.id)
+        if (!was) this.emit('ha', true)
+      }
+    })
+    this.broker.on('clientDisconnect', (client) => {
+      if (this.haClients.delete(client.id) && !this.haConnected) this.emit('ha', false)
+    })
     this.server = net.createServer(this.broker.handle)
     await new Promise<void>((resolve) => {
       this.server!.once('error', (err: NodeJS.ErrnoException) => {
@@ -53,6 +80,17 @@ export class Hub extends EventEmitter {
     d.site = site
     d.lastSeen = Date.now()
     return d
+  }
+
+  private onDiscovery(topic: string, present: boolean): void {
+    const [, , id, object] = topic.split('/')
+    const d = this.devices.get(id)
+    if (!d) return
+    const set = new Set(d.ha ?? [])
+    if (present) set.add(object)
+    else set.delete(object)
+    d.ha = [...set].sort()
+    this.emit('update', d)
   }
 
   private onMessage(topic: string, payload: string): void {

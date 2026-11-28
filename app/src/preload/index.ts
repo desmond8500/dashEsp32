@@ -15,6 +15,11 @@ const api = {
     ipcRenderer.on('devices:update', h)
     return () => ipcRenderer.removeListener('devices:update', h)
   },
+  onHaChange: (cb: (connected: boolean) => void): (() => void) => {
+    const h = (_e: unknown, on: boolean): void => cb(on)
+    ipcRenderer.on('hub:ha', h)
+    return () => ipcRenderer.removeListener('hub:ha', h)
+  },
   onChooseSerialPort: (cb: (ports: SerialPortChoice[]) => void): (() => void) => {
     const h = (_e: unknown, p: SerialPortChoice[]): void => cb(p)
     ipcRenderer.on('serial:choose', h)

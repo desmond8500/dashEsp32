@@ -95,10 +95,10 @@ static std::vector<bool> outputs;
 
 static String topic(const char *leaf) { return base + "/" + leaf; }
 
-static void publishJson(const String &t, JsonDocument &doc, bool retain = false) {
+static bool publishJson(const String &t, JsonDocument &doc, bool retain = false) {
   String out;
   serializeJson(doc, out);
-  mqtt.publish(t.c_str(), out.c_str(), retain);
+  return mqtt.publish(t.c_str(), out.c_str(), retain);
 }
 
 static void writeOutput(size_t i, bool on) {
@@ -181,33 +181,39 @@ static String haTopic(const char *component, const String &object) {
   return cfg.haPrefix + "/" + component + "/" + deviceId + "/" + object + "/config";
 }
 
-static void haPublish(const char *component, const String &object, JsonDocument &doc) {
+static bool haPublish(const char *component, const String &object, JsonDocument &doc) {
   doc["unique_id"] = deviceId + "_" + object;
   doc["object_id"] = deviceId + "_" + object;
   doc["availability_topic"] = topic("status");
   haDevice(doc["device"].to<JsonObject>());
-  publishJson(haTopic(component, object), doc, true);
+  bool ok = publishJson(haTopic(component, object), doc, true);
+  if (!ok) Con.printf("Home Assistant : échec de l'annonce %s (%u octets max)\n", object.c_str(), (unsigned)MQTT_MAX_PACKET_SIZE);
   yield();
+  return ok;
 }
 
-static void haRemove(const char *component, const String &object) {
-  mqtt.publish(haTopic(component, object).c_str(), "", true);
+static bool haRemove(const char *component, const String &object) {
+  bool ok = mqtt.publish(haTopic(component, object).c_str(), "", true);
+  yield();
+  return ok;
 }
 
-static void publishDiscovery() {
+// Renvoie false si un message n'a pas pu partir : loop() réessaiera.
+static bool publishDiscovery() {
+  bool ok = true;
   if (!cfg.haDiscovery) {
     // Désactivée : on retire les annonces pour que Home Assistant oublie le module.
     for (uint8_t i = 0; i < HA_MAX; i++) {
-      haRemove("switch", "out" + String(i));
-      haRemove("binary_sensor", "in" + String(i));
+      ok &= haRemove("switch", "out" + String(i));
+      ok &= haRemove("binary_sensor", "in" + String(i));
     }
-    haRemove("sensor", "rssi");
-    haRemove("button", "restart");
-    return;
+    ok &= haRemove("sensor", "rssi");
+    ok &= haRemove("button", "restart");
+    return ok;
   }
   for (uint8_t i = 0; i < HA_MAX; i++) {
     String obj = "out" + String(i);
-    if (i >= cfg.outputs.size()) { haRemove("switch", obj); continue; }
+    if (i >= cfg.outputs.size()) { ok &= haRemove("switch", obj); continue; }
     JsonDocument doc;
     doc["name"] = "Relais " + String(i + 1);
     doc["command_topic"] = topic("cmd");
@@ -217,16 +223,16 @@ static void publishDiscovery() {
     doc["value_template"] = "{{ 'ON' if value_json.outputs[" + String(i) + "] else 'OFF' }}";
     doc["state_on"] = "ON";
     doc["state_off"] = "OFF";
-    haPublish("switch", obj, doc);
+    ok &= haPublish("switch", obj, doc);
   }
   for (uint8_t i = 0; i < HA_MAX; i++) {
     String obj = "in" + String(i);
-    if (i >= cfg.inputs.size()) { haRemove("binary_sensor", obj); continue; }
+    if (i >= cfg.inputs.size()) { ok &= haRemove("binary_sensor", obj); continue; }
     JsonDocument doc;
     doc["name"] = "Entrée " + String(i + 1);
     doc["state_topic"] = topic("state");
     doc["value_template"] = "{{ 'ON' if value_json.inputs[" + String(i) + "] else 'OFF' }}";
-    haPublish("binary_sensor", obj, doc);
+    ok &= haPublish("binary_sensor", obj, doc);
   }
   {
     JsonDocument doc;
@@ -237,7 +243,7 @@ static void publishDiscovery() {
     doc["device_class"] = "signal_strength";
     doc["state_class"] = "measurement";
     doc["entity_category"] = "diagnostic";
-    haPublish("sensor", "rssi", doc);
+    ok &= haPublish("sensor", "rssi", doc);
   }
   {
     JsonDocument doc;
@@ -246,9 +252,10 @@ static void publishDiscovery() {
     doc["payload_press"] = "{\"restart\":true}";
     doc["device_class"] = "restart";
     doc["entity_category"] = "config";
-    haPublish("button", "restart", doc);
+    ok &= haPublish("button", "restart", doc);
   }
-  Con.println("Home Assistant : module annoncé");
+  if (ok) Con.println("Home Assistant : module annoncé");
+  return ok;
 }
 
 // ---------- commandes MQTT ----------
@@ -732,9 +739,10 @@ void loop() {
 #endif
   ensureMqtt();
   mqtt.loop();
-  if (mqtt.connected() && haAnnounce) {
-    haAnnounce = false;
-    publishDiscovery();
+  static uint32_t haRetryAt = 0;
+  if (mqtt.connected() && haAnnounce && (int32_t)(millis() - haRetryAt) >= 0) {
+    haAnnounce = !publishDiscovery();
+    if (haAnnounce) haRetryAt = millis() + 5000;  // échec partiel : nouvel essai dans 5 s
     stateDirty = true;  // l'état suit l'annonce pour que les entités aient une valeur
   }
   if (mqtt.connected() && (stateDirty || millis() - lastState > cfg.statePeriodMs)) publishState();

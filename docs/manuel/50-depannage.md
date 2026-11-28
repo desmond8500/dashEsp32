@@ -1,6 +1,6 @@
 # Chapitre 50 — Dépannage
 
-`MMS-DASH · Rév. 5 · 28/11/2026 · Applicabilité 0.6.0`
+`MMS-DASH · Rév. 6 · 28/11/2026 · Applicabilité 0.6.1`
 
 Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérifier après chacune. Ne passer à l'action suivante que si le symptôme persiste.
 
@@ -21,7 +21,7 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | S-10 | « Mode sans écran » ou « Dernier redémarrage : plantage / watchdog / tension trop basse » | 50-7 |
 | S-11 | Mise à jour OTA « failed » | 50-8 |
 | S-12 | « Ce programme n'est pas inclus dans cette version de l'application » | 50-8 |
-| ▌R S-14 | Le module n'apparaît pas dans Home Assistant, ou ses entités sont « Indisponible » | 50-10 |
+| S-14 | Le module n'apparaît pas dans Home Assistant, ou ses entités sont « Indisponible » | 50-10 |
 
 ## 50-2 Liaison USB et flash (S-01, S-02, S-03, S-13)
 
@@ -103,14 +103,18 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 
 Pour toute anomalie non résolue, noter : date, version de l'application et du programme, type de carte et identifiant `dash-xxxxxx`, symptôme (code S-xx), résultat du **« Diagnostiquer »**, et les dernières lignes du moniteur série. Ces informations alimentent la révision suivante du manuel.
 
-## ▌R 50-10 Home Assistant (S-14)
+## 50-10 Home Assistant (S-14)
+
+▌R **Première action :** lire la ligne « Home Assistant : … » de la fiche (30-2) et l'en-tête de l'application.
 
 | Cause probable | Action |
 |---|---|
-| ▌R Programme de la carte antérieur à 0.6.0 | Mettre la carte à jour (40-3-1). La version est sur la fiche de l'onglet « Appareils » |
-| ▌R L'intégration MQTT de Home Assistant vise un autre serveur | Refaire 30-5-1 étape 3 avec l'adresse affichée dans « Serveur : *IP* » |
-| ▌R Application DashEsp32 fermée ou PC éteint (entités « Indisponible ») | Démarrer l'application sur le PC hub (30-5 AVERTISSEMENT) |
-| ▌R Home Assistant n'atteint pas le port 1883 du PC | Pare-feu Windows : 10-3-1 |
-| ▌R Option décochée dans « Réglages » | 30-5-2 |
-| ▌R Découverte désactivée dans Home Assistant, ou préfixe différent de `homeassistant` | Intégration MQTT → « Configurer » → options : cocher « Activer la découverte », préfixe `homeassistant` |
-| ▌R Un relais ou une entrée manque | Déclarer la broche dans « Réglages » (30-2). Au plus 8 relais et 8 entrées sont annoncés |
+| ▌R En-tête « Home Assistant non connecté » | Home Assistant n'est pas relié au serveur de l'application : 30-5-1 |
+| ▌R Programme de la carte antérieur à 0.6.0 (fiche : « non pris en charge par ce programme ») | Mettre la carte à jour (40-3-1). Retour terrain du 28/11/2026 : seul le DevKit, installé directement en 0.6.0, apparaissait |
+| ▌R Fiche « pas encore annoncée » après 1 minute, moniteur série « Home Assistant : échec de l'annonce … » | Redémarrer la carte. Si le message revient, faire un compte rendu (50-9) |
+| L'intégration MQTT de Home Assistant vise un autre serveur | Refaire 30-5-1 étape 3 avec l'adresse affichée dans « Serveur : *IP* » |
+| Application DashEsp32 fermée ou PC éteint (entités « Indisponible ») | Démarrer l'application sur le PC hub (30-5 AVERTISSEMENT) |
+| Home Assistant n'atteint pas le port 1883 du PC | Pare-feu Windows : 10-3-1 |
+| Option décochée dans « Réglages » | 30-5-2 |
+| Découverte désactivée dans Home Assistant, ou préfixe différent de `homeassistant` | Intégration MQTT → « Configurer » → options : cocher « Activer la découverte », préfixe `homeassistant` |
+| Un relais ou une entrée manque | Déclarer la broche dans « Réglages » (30-2). Au plus 8 relais et 8 entrées sont annoncés |

@@ -99,6 +99,17 @@ function DeviceCard({ d, hub }: { d: Device; hub: HubInfo }) {
         </p>
       )}
 
+      {info && (
+        <p className="muted small">
+          Home Assistant : {info.ha === undefined
+            ? 'non pris en charge par ce programme (mettre la carte à jour en 0.6.0 ou plus)'
+            : !info.ha
+              ? 'désactivé dans les réglages'
+              : d.ha?.length
+                ? `annoncée (${d.ha.length} entité${d.ha.length > 1 ? 's' : ''})`
+                : 'pas encore annoncée'}
+        </p>
+      )}
       {d.state && (d.state.outputs.length > 0 || d.state.inputs.length > 0) && (
         <div className="io">
           {d.state.outputs.map((v, i) => (

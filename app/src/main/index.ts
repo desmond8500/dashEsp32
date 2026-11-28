@@ -65,6 +65,7 @@ function setupIpc(): void {
       mqttPort: MQTT_PORT,
       otaPort: OTA_PORT,
       brokerError: hub.error,
+      haConnected: hub.haConnected,
       catalog,
       missingFiles: missingFiles(catalog)
     }
@@ -103,6 +104,7 @@ app.whenReady().then(async () => {
   if (!hub.error) advertiseHub(MQTT_PORT)
   startOtaServer()
   hub.on('update', (d) => win?.webContents.send('devices:update', d))
+  hub.on('ha', (on: boolean) => win?.webContents.send('hub:ha', on))
   updater.on('changed', (st) => win?.webContents.send('updates:changed', st))
   createWindow()
   updater.start()

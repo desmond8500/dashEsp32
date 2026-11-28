@@ -72,6 +72,7 @@ export interface Device {
   nodes: Record<number, NodeState>
   ota?: { status: string; error?: string }
   lastSeen: number
+  ha?: string[] // objets annoncés à Home Assistant (out0, in0, rssi, restart…)
 }
 
 export interface UpdateStatus {
@@ -97,6 +98,7 @@ export interface HubInfo {
   mqttPort: number
   otaPort: number
   brokerError?: string
+  haConnected: boolean // Home Assistant est connecté au serveur MQTT de l'application
   catalog: Catalog
   missingFiles: string[]
 }
