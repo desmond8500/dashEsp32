@@ -1,6 +1,6 @@
 // Moniteur série, comme dans l'IDE Arduino.
 import { useEffect, useRef, useState } from 'react'
-import { SerialSession, pickPort } from '../lib/serial'
+import { SerialSession, explainSerialError, pickPort } from '../lib/serial'
 import type { HubInfo } from '../../../shared/types'
 import Diagnose from '../Diagnose'
 
@@ -28,7 +28,7 @@ export default function Monitor({ hub }: { hub?: HubInfo }) {
       s.onLine((l) => setLines((all) => [...all.slice(-2000), l]))
       setSession(s)
     } catch (e) {
-      if (e instanceof Error && e.name !== 'NotFoundError') setError(e.message)
+      if (e instanceof Error && e.name !== 'NotFoundError') setError(explainSerialError(e))
     }
   }
 

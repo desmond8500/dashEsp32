@@ -1,7 +1,7 @@
 // Installer une carte : flash du programme prédéfini puis configuration Wi-Fi par USB.
 import { useEffect, useState } from 'react'
 import type { HubInfo, Profile } from '../../../shared/types'
-import { SerialSession, flash, isNativeUsb, pickPort, waitForPort } from '../lib/serial'
+import { SerialSession, explainSerialError, flash, isNativeUsb, pickPort, waitForPort } from '../lib/serial'
 
 type Phase = 'form' | 'flashing' | 'configuring' | 'done' | 'error'
 
@@ -122,7 +122,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
       await configure(port)
       setPhase('done')
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(explainSerialError(e))
       setPhase('error')
     }
   }
@@ -149,7 +149,7 @@ export default function Install({ hub, onDone }: { hub: HubInfo; onDone: () => v
       await configure(port)
       setPhase('done')
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(explainSerialError(e))
       setPhase('error')
     }
   }

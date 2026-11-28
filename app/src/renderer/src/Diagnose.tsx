@@ -1,7 +1,7 @@
 // Diagnostic de la connexion carte -> hub, lancé par USB depuis le moniteur série.
 import { useState } from 'react'
 import type { HubInfo, NetworkStatus } from '../../shared/types'
-import type { SerialSession } from './lib/serial'
+import { explainSerialError, type SerialSession } from './lib/serial'
 
 interface Diag {
   cmd: string
@@ -111,7 +111,7 @@ export default function Diagnose({ session, hub }: { session: SerialSession; hub
       setNet(n)
       setMsg('')
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e))
+      setMsg(explainSerialError(e))
     } finally {
       setBusy(false)
     }
@@ -130,7 +130,7 @@ export default function Diagnose({ session, hub }: { session: SerialSession; hub
         await session.command({ cmd: 'setup', mqtt: { host: ip, port: hub.mqttPort } })
         setMsg(`Adresse ${ip} envoyée, la carte redémarre. Relancez le diagnostic dans 15 s.`)
       } catch (e) {
-        setMsg(e instanceof Error ? e.message : String(e))
+        setMsg(explainSerialError(e))
       }
     }
   }

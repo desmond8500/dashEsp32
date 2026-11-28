@@ -169,3 +169,23 @@ export class SerialSession {
     })
   }
 }
+
+// Traduit les erreurs d'ouverture du port USB en message clair (manuel 50-2, S-13).
+export function explainSerialError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e)
+  const name = e instanceof Error ? e.name : ''
+  if (/already open/i.test(msg) || name === 'InvalidStateError') {
+    return 'Ce port USB est déjà ouvert dans l\'application. Cliquez sur « Déconnecter » dans « Moniteur série », puis réessayez.'
+  }
+  if (/failed to open serial port/i.test(msg) || name === 'NetworkError') {
+    return 'Impossible d\'ouvrir le port USB : il est occupé ou le pilote ne répond pas (S-13). ' +
+      '1) Fermez tout autre programme qui utilise ce port (IDE Arduino et son moniteur série, une autre fenêtre DashEsp32, PuTTY…). ' +
+      '2) Débranchez la carte, attendez 5 s, rebranchez-la et réessayez. ' +
+      '3) Si le problème persiste sous Windows, réinstallez le pilote CP210x (ESP32 DevKit) ou CH340 (ESP8266). ' +
+      'Sous Linux, vérifiez le groupe « dialout » (10-2-1).'
+  }
+  if (/device has been lost/i.test(msg)) {
+    return 'La carte a été débranchée ou a redémarré pendant l\'échange. Rebranchez-la et réessayez.'
+  }
+  return msg
+}

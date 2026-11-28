@@ -1,6 +1,6 @@
 # Chapitre 50 — Dépannage
 
-`MMS-DASH · Rév. 3 · 28/11/2026 · Applicabilité 0.5.1`
+`MMS-DASH · Rév. 4 · 28/11/2026 · Applicabilité 0.5.2`
 
 Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérifier après chacune. Ne passer à l'action suivante que si le symptôme persiste.
 
@@ -11,6 +11,7 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | S-01 | La carte n'apparaît pas dans la liste des ports USB | 50-2 |
 | S-02 | Le flash ne démarre pas ou échoue | 50-2 |
 | S-03 | JC3248W535 : redémarre en boucle, « rst:0x7 TG0WDT_SYS_RST … ets_loader.c 78 » au moniteur série | 50-2 |
+| ▌R S-13 | « Impossible d'ouvrir le port USB : il est occupé ou le pilote ne répond pas » (avant 0.5.2 : « Failed to execute 'open' on 'SerialPort': Failed to open serial port. ») | 50-2 |
 | S-04 | « La carte n'a rien envoyé du tout » après le flash | 50-3 |
 | S-05 | « La carte envoie des messages mais ne répond pas à la configuration » | 50-3 |
 | S-06 | Écran `Portail DashEsp32-…` ou `Wi-Fi deconnecte` après configuration | 50-4 |
@@ -21,7 +22,7 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | S-11 | Mise à jour OTA « failed » | 50-8 |
 | S-12 | « Ce programme n'est pas inclus dans cette version de l'application » | 50-8 |
 
-## 50-2 Liaison USB et flash (S-01, S-02, S-03)
+## ▌R 50-2 Liaison USB et flash (S-01, S-02, S-03, S-13)
 
 | Cause probable | Action |
 |---|---|
@@ -32,6 +33,10 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | Port occupé par le moniteur série | **« Déconnecter »** dans « Moniteur série » |
 | ESP8266 : alimentation insuffisante | Régulateur 3,3 V séparé (21-2-1 NOTE) |
 | S-03 : image de programme ancienne (< 0.4.1) | Mettre l'application à jour (40-2-1) et réinstaller le programme |
+| ▌R S-13 : port déjà utilisé par un autre programme (IDE Arduino et son moniteur série, autre fenêtre DashEsp32, PuTTY…) | Fermer ce programme, puis réessayer |
+| ▌R S-13 : port bloqué après un plantage ou une déconnexion | Débrancher la carte, attendre 5 s, la rebrancher, réessayer |
+| ▌R S-13 : Windows, pilote CP210x (ESP32 DevKit) ou CH340 (ESP8266) défaillant | Réinstaller le pilote du fabricant de l'adaptateur, puis redémarrer le PC |
+| ▌R S-13 : Linux, pas d'accès au port | 10-2-1 étape 3 (groupe `dialout`) |
 
 ## 50-3 Configuration USB après le flash (S-04, S-05)
 
@@ -89,7 +94,7 @@ Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérif
 | Cause probable | Action |
 |---|---|
 | S-11 : la carte n'atteint pas le port 8070 du PC | Même traitement que S-07 (pare-feu) |
-| ▌R S-11 : « failed Server Did Not Report Size » (application 0.5.0 ou antérieure) | Mettre l'application à jour en 0.5.1 ou plus (40-2), puis refaire 40-3-1 |
+| S-11 : « failed Server Did Not Report Size » (application 0.5.0 ou antérieure) | Mettre l'application à jour en 0.5.1 ou plus (40-2), puis refaire 40-3-1 |
 | S-11 : coupure pendant le téléchargement | Refaire 40-3-1, ou réinstaller par USB |
 | S-12 : application de développement sans programmes compilés | Installer l'application publiée dans les Releases (10-2-1) |
 
