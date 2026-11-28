@@ -138,6 +138,11 @@ static void fillInfo(JsonDocument &doc) {
   doc["ha"] = cfg.haDiscovery;
   doc["outputs"] = cfg.outputs.size();
   doc["inputs"] = cfg.inputs.size();
+  JsonArray op = doc["outPins"].to<JsonArray>();
+  for (auto p : cfg.outputs) op.add(p);
+  JsonArray ip = doc["inPins"].to<JsonArray>();
+  for (auto p : cfg.inputs) ip.add(p);
+  doc["activeLow"] = cfg.outputsActiveLow;
   JsonArray n = doc["nodes"].to<JsonArray>();
   for (auto a : cfg.nodes) n.add(a);
   doc["uptime"] = millis() / 1000;

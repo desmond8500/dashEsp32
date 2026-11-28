@@ -44,6 +44,9 @@ export interface DeviceInfo {
   reset?: string // raison du dernier redémarrage
   safeMode?: boolean // écran désactivé après des plantages
   ha?: boolean // annoncée à Home Assistant (découverte MQTT), firmware 0.6.0+
+  outPins?: number[] // broches des relais, firmware 0.6.2+
+  inPins?: number[] // broches des entrées, firmware 0.6.2+
+  activeLow?: boolean
 }
 
 export interface DeviceState {

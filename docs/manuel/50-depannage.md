@@ -1,6 +1,6 @@
 # Chapitre 50 — Dépannage
 
-`MMS-DASH · Rév. 6 · 28/11/2026 · Applicabilité 0.6.1`
+`MMS-DASH · Rév. 7 · 28/11/2026 · Applicabilité 0.6.2`
 
 Partir du **symptôme observé**, appliquer les actions dans l'ordre et revérifier après chacune. Ne passer à l'action suivante que si le symptôme persiste.
 
@@ -105,13 +105,13 @@ Pour toute anomalie non résolue, noter : date, version de l'application et du p
 
 ## 50-10 Home Assistant (S-14)
 
-▌R **Première action :** lire la ligne « Home Assistant : … » de la fiche (30-2) et l'en-tête de l'application.
+**Première action :** lire la ligne « Home Assistant : … » de la fiche (30-2) et l'en-tête de l'application.
 
 | Cause probable | Action |
 |---|---|
-| ▌R En-tête « Home Assistant non connecté » | Home Assistant n'est pas relié au serveur de l'application : 30-5-1 |
-| ▌R Programme de la carte antérieur à 0.6.0 (fiche : « non pris en charge par ce programme ») | Mettre la carte à jour (40-3-1). Retour terrain du 28/11/2026 : seul le DevKit, installé directement en 0.6.0, apparaissait |
-| ▌R Fiche « pas encore annoncée » après 1 minute, moniteur série « Home Assistant : échec de l'annonce … » | Redémarrer la carte. Si le message revient, faire un compte rendu (50-9) |
+| En-tête « Home Assistant non connecté » | Home Assistant n'est pas relié au serveur de l'application : 30-5-1 |
+| Programme de la carte antérieur à 0.6.0 (fiche : « non pris en charge par ce programme ») | Mettre la carte à jour (40-3-1). Retour terrain du 28/11/2026 : seul le DevKit, installé directement en 0.6.0, apparaissait |
+| Fiche « pas encore annoncée » après 1 minute, moniteur série « Home Assistant : échec de l'annonce … » | Redémarrer la carte. Si le message revient, faire un compte rendu (50-9) |
 | L'intégration MQTT de Home Assistant vise un autre serveur | Refaire 30-5-1 étape 3 avec l'adresse affichée dans « Serveur : *IP* » |
 | Application DashEsp32 fermée ou PC éteint (entités « Indisponible ») | Démarrer l'application sur le PC hub (30-5 AVERTISSEMENT) |
 | Home Assistant n'atteint pas le port 1883 du PC | Pare-feu Windows : 10-3-1 |

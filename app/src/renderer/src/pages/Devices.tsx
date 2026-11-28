@@ -1,6 +1,7 @@
 // Liste des cartes connectées au broker de l'application, avec pilotage et réglages.
 import { useState } from 'react'
 import type { Device, HubInfo, NodeState } from '../../../shared/types'
+import BoardDiagram from '../BoardDiagram'
 
 const parsePins = (s: string): number[] =>
   s.split(/[,; ]+/).map((x) => parseInt(x, 10)).filter((n) => Number.isFinite(n) && n >= 0)
@@ -36,6 +37,7 @@ export default function Devices({
 
 function DeviceCard({ d, hub }: { d: Device; hub: HubInfo }) {
   const [settings, setSettings] = useState(false)
+  const [diagram, setDiagram] = useState(false)
   const [msg, setMsg] = useState('')
   const info = d.info
   const program = hub.catalog.programs.find((p) => info && p.builds[info.board])
@@ -73,6 +75,7 @@ function DeviceCard({ d, hub }: { d: Device; hub: HubInfo }) {
               Mettre à jour (v{program!.version})
             </button>
           )}
+          <button className="secondary" onClick={() => setDiagram(!diagram)}>Schéma</button>
           <button className="secondary" onClick={() => setSettings(!settings)}>Réglages</button>
           <button className="secondary" disabled={!d.online}
             onClick={() => run(() => window.dash.send(d.id, 'cmd', { restart: true }), 'Redémarrage demandé')}>
@@ -133,6 +136,7 @@ function DeviceCard({ d, hub }: { d: Device; hub: HubInfo }) {
         </div>
       )}
 
+      {diagram && info && <BoardDiagram d={d} onToggle={(i, v) => void setOut(i, v)} />}
       {settings && info && <Settings d={d} close={() => setSettings(false)} run={run} />}
     </section>
   )

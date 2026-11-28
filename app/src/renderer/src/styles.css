@@ -75,3 +75,29 @@ button.secondary { background: transparent; }
 .finding.good { color: var(--ok); }
 .finding.bad { color: var(--err); }
 .diag .toolbar { margin-bottom: 6px; }
+
+/* Schéma des broches (BoardDiagram) */
+.board-diagram { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.board-diagram svg { display: block; font-size: 11px; }
+.board-diagram .board { fill: var(--bg); stroke: var(--border); stroke-width: 1.5; }
+.board-diagram .board-t { fill: var(--muted); font-size: 11px; }
+.board-diagram .pad { fill: #c9a227; }
+.board-diagram .pin.power .pad { fill: var(--border); }
+.board-diagram .label { fill: var(--text); }
+.board-diagram .pin.power .label { fill: var(--muted); }
+.board-diagram .badge { fill: var(--panel); stroke-width: 1.5; }
+.board-diagram .badge-t { font-weight: 600; font-size: 11px; }
+.board-diagram .pin.out .badge { stroke: var(--accent); }
+.board-diagram .pin.out .badge-t { fill: var(--accent); }
+.board-diagram .pin.in .badge { stroke: #8a5cf6; }
+.board-diagram .pin.in .badge-t { fill: #8a5cf6; }
+.board-diagram .pin.active .badge { fill: var(--ok); stroke: var(--ok); }
+.board-diagram .pin.active .badge-t { fill: #fff; }
+.board-diagram .pin.active .pad { fill: var(--ok); }
+.board-diagram .clickable { cursor: pointer; }
+.board-diagram .reserved-t { fill: var(--muted); font-size: 10px; font-style: italic; }
+.board-diagram .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; color: var(--muted); }
+.board-diagram .legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 6px; vertical-align: -2px; margin-right: 4px; border: 1.5px solid; }
+.board-diagram .legend .sw.out { border-color: var(--accent); }
+.board-diagram .legend .sw.in { border-color: #8a5cf6; }
+.board-diagram .legend .sw.active { background: var(--ok); border-color: var(--ok); }

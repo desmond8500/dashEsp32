@@ -1,7 +1,7 @@
 {
   "name": "dashesp32",
   "productName": "DashEsp32",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Configurer, flasher et piloter les modules domotiques DashEsp32",
   "main": "./out/main/index.js",
   "author": "Desmond",
